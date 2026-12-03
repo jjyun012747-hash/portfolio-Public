@@ -991,8 +991,8 @@ const PROJECT_STACK = [['bp',300,214],['auto',186,118],['dz',252,108],['ak',170,
 // going up from the bottom, one is slipped in after every FILL_EVERY projects (random each time, and only between
 // projects, never on top); every one gets its own random shape, turn, size, sideways offset and surface on each visit
 const FILL_EVERY = [2, 4];      // projects between two filler stones (min, max)
-const FILL_W = [92, 112];       // width range (layout px, before the stack is scaled) — about half a project stone
-const FILL_ASPECT = [.5, .78];  // height / width range
+const FILL_W = [62, 80];        // width range (layout px, before the stack is scaled) — the size the old small AKGI stone had (70×58)
+const FILL_ASPECT = [.66, .86];  // height / width range
 const FILL_JIT = 34;            // how far left/right of the centre line it may sit (px, total range)
 const FILL_ROT = 14;            // how far it may lean (deg, total range)
 const FILL = {};
