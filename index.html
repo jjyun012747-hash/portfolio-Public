@@ -66,7 +66,6 @@ body.note-open .chrome{background:#fff}
 .head{font-size:11px;line-height:1.6;color:#55554f}
 .head .m{font-family:var(--mono);font-size:10px;color:var(--mute)}
 .head b{display:block;font-size:15px;font-weight:700;color:var(--ink);margin:2px 0 3px}
-@media (min-width:701px){.stage .txt{display:none}}
 .head p{margin:0;font-size:13px;font-weight:500}
 .head small{display:block;margin-top:4px;font-family:var(--mono);font-size:10px;color:var(--mute);font-style:italic}
 
@@ -109,6 +108,8 @@ body.note-open .chrome{background:#fff}
 .txt:hover b,.txt.hl b{opacity:1}
 .txt.kws{cursor:default;color:var(--mute)}
 .txt.kws b{opacity:1;font-weight:500;font-size:11px;color:var(--mute)}
+/* desktop: the stage is drawn smaller than on phones, so the stone labels get bigger type */
+@media (min-width:701px){.stage .txt{font-size:13px}.stage .txt b{font-size:16px}.stage .txt .m{font-size:12px}}
 
 .ghost{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));border:1.2px dashed var(--ink);border-radius:50%;opacity:.45;pointer-events:none}
 .path{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
@@ -980,7 +981,7 @@ const WORKS = [
 const byId = Object.fromEntries(WORKS.map(w => [w.id, w]));
 const STACK = [['bp',300,214],['auto',186,118],['dz',252,108],['ak',70,58],['24',300,282],['poi',196,136],['bug',158,116]];
 const LAYOUT = {
-  desk:{W:1440,H:900,cx:720,y0:62,y1:884,slot:{x:1110,y:300,s:1},fxw:330,info:{x:960,y:500,w:340},head:{x:1400,y:800},txt:{x:40,w:230},stroke:3,focus:false},
+  desk:{W:1440,H:900,cx:720,y0:62,y1:884,slot:{x:1110,y:300,s:1},fxw:330,info:{x:960,y:500,w:340},head:{x:1400,y:800},txt:{x:340,w:200},stroke:3,focus:false},
   mob:{W:390,H:844,cx:262,y0:64,y1:830,slot:{x:195,y:300,s:1},fxw:270,info:{x:24,y:500,w:342},head:{x:374,y:56},txt:{x:16,w:110},stroke:2.5,focus:true}
 };
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -1146,7 +1147,7 @@ function layout(){
     place(id, p.x, p.y);
     const t = txts[id];
     t.style.setProperty('--tw', L.txt.w+'px'); t.style.left = L.txt.x+'px'; const ty = Math.max(p.y - h * .5 + (mob ? 0 : 6), tmin); t.style.top = ty+'px'; tmin = ty + (mob ? 52 : 76);
-    t.querySelector('.r').hidden = mob;
+    t.querySelector('.r').hidden = true;   // same label as on mobile: number, name, subtitle
     pts.push([L.cx + JIT[i] * .4, p.y - h * .46], [L.cx + JIT[i] * .4 + 1, p.y + h * .46]);
   });
   kw.style.setProperty('--tw', L.txt.w+'px'); kw.style.left = L.txt.x+'px'; kw.style.top = (L.y1 - 46)+'px'; kw.hidden = true;
