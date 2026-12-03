@@ -1511,7 +1511,8 @@ function renderGallery(w){
           <div class="en">${w.credits.map(c => `<span>${c[2]}</span><span>${c[3]}</span>`).join('')}</div></div>
         <img class="ag-obj" src="${IMG(w.object)}" alt="${w.name} 오브제"${w.objBox ? ` style="left:calc(${w.objBox[0]} * var(--u));top:calc(${w.objBox[1]} * var(--v));height:calc(${w.objBox[2]} * var(--v))"` : ''}>
       </section>
-      <section class="ag-view"><img src="${IMG(w.cover)}" alt="${w.name}"></section>
+      ${[w.cover, ...w.gallery.map(([n]) => n).filter(n => n !== w.cover)].map((n, i) =>   // scrolling down shows every photo, cover first
+        `<section class="ag-view"><img src="${IMG(n)}" alt="${w.name}${i ? ' ' + (i + 1) : ''}"></section>`).join('')}
       <div class="ag-peek" aria-hidden="true"><img alt=""></div>
       <nav class="ag-strip" aria-label="사진">${w.gallery.map(([n, h], i) =>
         `<button style="--h:${h}" data-big="${IMG(n)}" aria-label="사진 ${i + 1}"><img src="${IMG(n)}" alt=""></button>`).join('')}</nav>
