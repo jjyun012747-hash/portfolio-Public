@@ -323,7 +323,7 @@ body.note-open .chrome{background:#fff}
 .ag{position:relative;font-family:"Roboto","Freesentation","Noto Sans KR",sans-serif;color:#111}
 .ag-intro,.ag-view{position:relative;height:calc(100vh - var(--top));min-height:calc(640 * var(--u));overflow:hidden}
 /* text and credits flow in one column, credits pushed to the bottom; the section grows instead of letting them overlap */
-.ag-intro{display:flex;flex-direction:column;height:auto;min-height:max(calc(100vh - var(--top)),calc(640 * var(--u)));box-sizing:border-box;padding:calc(63 * var(--u)) 0 calc(84 * var(--u)) calc(63 * var(--u))}
+.ag-intro{display:flex;flex-direction:column;height:auto;min-height:max(calc(100vh - var(--top)),calc(640 * var(--u)));box-sizing:border-box;padding:calc(16 * var(--u)) 0 calc(38 * var(--u)) calc(63 * var(--u))}   /* title higher, credits lower (user's Figma layout, page '클로드') */
 .ag-obj{position:absolute;left:calc(451 * var(--u));top:0;height:calc(1027 * var(--v));width:auto;max-width:none;pointer-events:none}
 .ag-txt,.ag-cred{position:relative;z-index:1;width:calc(513 * var(--u))}
 .ag-cred{margin-top:auto;padding-top:calc(34 * var(--u))}
@@ -1499,6 +1499,9 @@ const SCAT = [
 ];
 // a note laid out like its Figma page: intro (text + object) and a big photo, with the photos as a column on the right;
 // hovering a thumbnail grows it and shows that photo big on the left
+// the object picture on every note: a bit bigger and closer to the text than its Figma slide (user's Figma layout)
+const OBJ_GROW = 1.085, OBJ_DX = 42, OBJ_DY = -46;   // scale, then move right (u) and up (v)
+const objStyle = ([l, t, h]) => `left:calc(${l + OBJ_DX} * var(--u));top:calc(${t + OBJ_DY} * var(--v));height:calc(${Math.round(h * OBJ_GROW)} * var(--v))`;
 function renderGallery(w){
   proj.innerHTML = `
     <div class="ag">
@@ -1509,7 +1512,7 @@ function renderGallery(w){
         <div class="ag-cred">
           <div class="ko">${w.credits.map(c => `<span>${c[0]}</span><span>${c[1]}</span>`).join('')}</div>
           <div class="en">${w.credits.map(c => `<span>${c[2]}</span><span>${c[3]}</span>`).join('')}</div></div>
-        <img class="ag-obj" src="${IMG(w.object)}" alt="${w.name} 오브제"${w.objBox ? ` style="left:calc(${w.objBox[0]} * var(--u));top:calc(${w.objBox[1]} * var(--v));height:calc(${w.objBox[2]} * var(--v))"` : ''}>
+        <img class="ag-obj" src="${IMG(w.object)}" alt="${w.name} 오브제" style="${objStyle(w.objBox || [451, 0, 1027])}">
       </section>
       ${[w.cover, ...w.gallery.map(([n]) => n).filter(n => n !== w.cover)].map((n, i) =>   // scrolling down shows every photo, cover first
         `<section class="ag-view"><img src="${IMG(n)}" alt="${w.name}${i ? ' ' + (i + 1) : ''}"></section>`).join('')}
