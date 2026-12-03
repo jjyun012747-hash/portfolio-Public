@@ -21,7 +21,7 @@
 /* Layout: seven stones stacked in one centred column like a print, threaded by a white line, captions in a narrow left column; a picked stone slides out to the right. */
 :root{
   color-scheme: light;
-  --paper:#fafaf8;      /* pale print paper */
+  --paper:#fff;      /* pale print paper */
   --note:#fbfaf6;       /* notebook paper */
   --ink:#151515;
   --mute:#8b8b86;
@@ -484,6 +484,8 @@ const PEB_LUMP = .035;   // how far each stone's own lumps push the control poin
 const PEB_RES = 2.8;   // render pixels per layout pixel
 const PEB_SUB = 8;       // mesh samples per NURBS span
 const PEB_GRAIN = .45;   // strength of the fine stone grain in the lighting
+const PEB_ROUGH = 1;     // fine bumpy rock skin in the lighting (0 = smooth like clay)
+const PEB_PORE = .7;     // small pits scattered over the stone
 
 const PEBBLE = (() => {
   const NU = 24, NV = 14, P = 3;
@@ -571,7 +573,7 @@ const PEBBLE = (() => {
   void main(){vN=n;vP=p;vUV=vec2(p.x/hf.x*.5+.5,.5-p.y/hf.y*.5);gl_Position=vec4(p.x/hf.x*.97,p.y/hf.y*.97,-p.z/hf.z,1.);}`;
   const FS = `precision highp float;uniform sampler2D tex;uniform vec3 hf;uniform float grain;
   uniform float mode;uniform vec3 sc;uniform vec3 pc;uniform vec3 sd;uniform float rock;uniform float amt;uniform float melt;
-  uniform float ink;uniform float wear;uniform float fleck;uniform float gloss;
+  uniform float ink;uniform float wear;uniform float fleck;uniform float gloss;uniform float rough;uniform float pore;
   varying vec3 vN;varying vec3 vP;varying vec2 vUV;
   float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
   float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
@@ -590,6 +592,13 @@ const PEBBLE = (() => {
     vec3 N=normalize(vN);
     float e=.03,g0=fbm(q);vec3 g=vec3(fbm(q+vec3(e,0,0))-g0,fbm(q+vec3(0,e,0))-g0,fbm(q+vec3(0,0,e))-g0)/e;
     N=normalize(N-grain*.06*(g-dot(g,N)*N));
+    /* rough rock skin: fine uneven bumps (two scales) so the light breaks up instead of sliding like on clay */
+    vec3 q2=o*48.+sd.zxy,q3=o*95.+sd.yzx;float r2=vn(q2),r3=vn(q3),re=.06;
+    vec3 g2=vec3(vn(q2+vec3(re,0,0))-r2,vn(q2+vec3(0,re,0))-r2,vn(q2+vec3(0,0,re))-r2)/re
+           +.6*vec3(vn(q3+vec3(re,0,0))-r3,vn(q3+vec3(0,re,0))-r3,vn(q3+vec3(0,0,re))-r3)/re;
+    N=normalize(N-rough*.09*(g2-dot(g2,N)*N));
+    /* small pores: tiny pits scattered in patches */
+    vec2 pv=cell(o*42.+sd.yxz);float pr=(1.-smoothstep(.05,.13,pv.x))*smoothstep(.35,.6,fbm(o*3.5+sd.yzx))*pore;
     /* the stone body: cloudy tone, warm/cool drift, then its own kind of rock */
     float b1=fbm(o*2.2+sd),b2=fbm(o*5.+sd.yzx),pit=0.;
     vec3 st=sc*(.82+.36*b1);
@@ -627,6 +636,7 @@ const PEBBLE = (() => {
       alb=mix(st,t.rgb*(.92+.16*b1),t.a);
     }
     alb*=(.92+.16*vn(o*170.+sd))*(1.-.5*pit);         /* fine sandy speckle */
+    alb*=(1.-.55*pr)*(.9+.2*r2);                        /* pores and the tone of the rough skin */
     alb=pow(clamp(alb,0.,1.),vec3(2.2));
     vec3 L=normalize(vec3(-.5,.72,.55)),F=normalize(vec3(.8,.1,.5)),V=vec3(0,0,1),H=normalize(L+V);
     float d=max(dot(N,L)*.8+.2,0.),f=max(dot(N,F),0.);
@@ -830,6 +840,7 @@ const PEBBLE = (() => {
       gl.uniform3fv(U('hf'), m.half); gl.uniform1f(U('grain'), PEB_GRAIN);
       gl.uniform3fv(U('sd'), [cf.seed * 7.13 % 50, cf.seed * 3.71 % 50, cf.seed * 5.29 % 50]); gl.uniform1f(U('rock'), cf.rock || 0); gl.uniform1f(U('amt'), cf.amt ?? 1); gl.uniform1f(U('melt'), PEB_MELT);
       gl.uniform1f(U('ink'), PEB_INK); gl.uniform1f(U('wear'), PEB_WEAR); gl.uniform1f(U('fleck'), PEB_FLECK); gl.uniform1f(U('gloss'), PEB_GLOSS);
+      gl.uniform1f(U('rough'), PEB_ROUGH); gl.uniform1f(U('pore'), PEB_PORE);
       const res = {id: s.id};
       let stoneCol = null;
       for (const key of ['base', 'color']){
