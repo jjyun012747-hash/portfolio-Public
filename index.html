@@ -338,7 +338,8 @@ body.note-open .chrome{background:#fff}
 .ag-cred .en>span:nth-child(odd){min-width:calc(145 * var(--u))}
 .ag-cred span:nth-child(odd){white-space:nowrap}
 .ag-cred .en{grid-template-columns:max-content minmax(0,1fr);margin-top:calc(14 * var(--u))}
-.ag-view img{display:block;height:100%;width:auto;max-width:calc(100vw - var(--strip))}
+.ag-view{height:auto;min-height:0}   /* each box hugs its photo, so the photos follow one another with no blank gap */
+.ag-view img{display:block;height:auto;width:auto;max-height:calc(100vh - var(--top));max-width:calc(100vw - var(--strip))}
 .ag-view.pair{display:flex;align-items:center}
 .ag-view.pair img{height:auto;width:calc(743 * var(--u));max-width:50%}
 /* hovering a thumbnail shows that photo big on the left */
@@ -606,6 +607,7 @@ const PEBBLE = (() => {
     float pr=poreF(o)*pore,pe=.0025;
     vec3 gp=vec3(poreF(o+vec3(pe,0,0)),poreF(o+vec3(0,pe,0)),poreF(o+vec3(0,0,pe)))*pore-pr;
     N=normalize(N+.0012/pe*(gp-dot(gp,N)*N));
+    if(mode>1.5){gl_FragColor=vec4(N*.5+.5,1.);return;}   /* bake: the bumped normal, read later by the shadow layer */
     /* the stone body: cloudy tone, warm/cool drift, then its own kind of rock */
     float b1=fbm(o*2.2+sd),b2=fbm(o*5.+sd.yzx),pit=0.;
     vec3 st=sc*(.82+.36*b1);
@@ -655,7 +657,7 @@ const PEBBLE = (() => {
 
   // ---- light between stones: the stone above blocks the sun (a shadow map seen from the light) and the sky
   // (a height map of its underside, seen from below); what it hides is partly replaced by its own dim colour ----
-  const MESH = {}, COL = {};
+  const MESH = {}, COL = {}, NMAP = {};
   const getMesh = (id, w, h) => MESH[id] ||= mesh(net(PEB_CFG[id]), w, h);
   const PKG = `vec4 pk(float v){vec4 e=fract(v*vec4(1.,255.,65025.,16581375.));return e-e.yzww*vec4(vec3(1./255.),0.);}
   float upk(vec4 e){return dot(e,vec4(1.,1./255.,1./65025.,1./16581375.));}`;
@@ -665,12 +667,13 @@ const PEBBLE = (() => {
   const MFS = `precision highp float;varying float v;${PKG}void main(){gl_FragColor=pk(clamp(v,.001,.999));}`;
   const RFS = `precision highp float;uniform sampler2D lm;uniform sampler2D bm;uniform vec3 e1;uniform vec3 e2;uniform vec3 Ld;
   uniform vec2 sr;uniform float sstr;uniform float soft;uniform float aos;uniform float aol;uniform vec3 uc;
-  uniform vec3 hf;uniform vec3 sd;uniform float grain;uniform float rough;
-  varying vec3 vN;varying vec3 vP;varying vec2 vUV;${PKG}${NOISE}
+  uniform sampler2D nm;
+  varying vec3 vN;varying vec3 vP;varying vec2 vUV;${PKG}
   float dl(vec2 uv){float v=upk(texture2D(lm,uv));return v>0.?(v-.5)*2.*sr.y:-1e5;}
   float yb(vec2 uv){float v=upk(texture2D(bm,uv));return v>0.?(.5-v)*2.*sr.y:1e5;}
   void main(){
-    float rr;vec3 P=vP,N=skin(normalize(vN),vP/max(hf.x,hf.y),sd,grain,rough,rr);   /* the same bumps the stone was lit with */
+    vec4 nb=texture2D(nm,.5+(vUV-.5)*.97);   /* the bumped normal baked when the stone was built (same bumps it was lit with) */
+    vec3 P=vP,N=nb.a>.5?normalize(nb.xyz*2.-1.):normalize(vN);
     float rot=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)*6.2832;
     vec2 lu=vec2(dot(P,e1),dot(P,e2))/sr.x*.5+.5;float df=dot(P,Ld)+.6,px=1./(2.*sr.x);
     /* sun: find how far the blocker is, widen the penumbra with that distance, then count covered taps */
@@ -715,7 +718,7 @@ const PEBBLE = (() => {
     const Ld = [-.5, .72, .55], l = Math.hypot(...Ld); Ld.forEach((v, i) => Ld[i] = v / l);
     let e1 = [Ld[1], -Ld[0], 0]; const l1 = Math.hypot(...e1); e1 = e1.map(v => v / l1);
     const e2 = [Ld[1] * e1[2] - Ld[2] * e1[1], Ld[2] * e1[0] - Ld[0] * e1[2], Ld[0] * e1[1] - Ld[1] * e1[0]];
-    SG = {cv, gl, MAP, mp: prog(MVS, MFS), rp: prog(VS, RFS), lm: fbo(), bm: fbo(), buf: {}, Ld, e1, e2};
+    SG = {cv, gl, MAP, mp: prog(MVS, MFS), rp: prog(VS, RFS), lm: fbo(), bm: fbo(), buf: {}, nt: {}, Ld, e1, e2};
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     return SG;
   }
@@ -763,8 +766,11 @@ const PEBBLE = (() => {
     gl.uniform3fv(V('hf'), ml.half); gl.uniform3fv(V('e1'), G.e1); gl.uniform3fv(V('e2'), G.e2); gl.uniform3fv(V('Ld'), G.Ld);
     gl.uniform2f(V('sr'), S, R); gl.uniform1f(V('sstr'), o.sun); gl.uniform1f(V('soft'), o.soft);
     gl.uniform1f(V('aos'), o.ao); gl.uniform1f(V('aol'), o.aoLen); gl.uniform3fv(V('uc'), COL[up].map(v => v ** 2.2));
-    const cf = PEB_CFG[lo]; gl.uniform3fv(V('sd'), [cf.seed * 7.13 % 50, cf.seed * 3.71 % 50, cf.seed * 5.29 % 50]);
-    gl.uniform1f(V('grain'), PEB_GRAIN); gl.uniform1f(V('rough'), PEB_ROUGH);
+    let nt = G.nt[lo];
+    if (!nt && NMAP[lo]){ nt = G.nt[lo] = gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, nt);   // uploaded once
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, NMAP[lo]);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, nt || null); gl.uniform1i(V('nm'), 2);
     gl.drawElements(gl.TRIANGLES, L2.c, gl.UNSIGNED_SHORT, 0);
     gl.disableVertexAttribArray(rN);
     if (dst.width !== W || dst.height !== H){ dst.width = W; dst.height = H; }
@@ -870,6 +876,11 @@ const PEBBLE = (() => {
         // toBlob copies the pixels now and encodes off the main thread
         res[key] = new Promise(ok => cv.toBlob(b => ok(b ? URL.createObjectURL(b) : ''), 'image/webp', .92));
       }
+      // bake the bumpy normals once, so the shadow layer (redrawn while stones rock) needn't recompute the rock skin
+      gl.uniform1f(U('mode'), 2); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.drawElements(gl.TRIANGLES, m.idx.length, gl.UNSIGNED_SHORT, 0);
+      const nm = NMAP[s.id] = document.createElement('canvas'); nm.width = cv.width; nm.height = cv.height;
+      nm.getContext('2d').drawImage(cv, 0, 0);
       [res.base, res.color] = await Promise.all([res.base, res.color]);
       onEach(res); out.push(res);
     }
