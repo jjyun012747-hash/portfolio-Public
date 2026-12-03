@@ -353,6 +353,9 @@ body.note-open .chrome{background:#fff}
   transition:width .22s cubic-bezier(.3,.8,.25,1),height .22s cubic-bezier(.3,.8,.25,1)}
 .ag-strip button:hover{width:calc(270 * var(--u));height:calc(var(--h) * 1.35 * var(--u))}
 .ag-strip img{display:block;width:100%;height:100%;object-fit:cover}
+.ag-strip .th{display:block;width:100%;height:100%;background-repeat:no-repeat}
+.ag-strip button.pair{display:flex}
+.ag-strip button.pair>*{flex:1 1 0;min-width:0}
 @media (max-width:760px){
   .note.gal{--u:calc(100vw / 760);--strip:64px}
   .ag-intro{height:auto;min-height:0;padding:20px 20px 24px;margin-right:var(--strip)}
@@ -893,7 +896,8 @@ const WORKS = [
        'Balanced Pour moves the point of force to the upper centre so it pours steadily with little effort, and the curved handle lets the thumb rest naturally for a better grip.'],
    credits:[['개인 프로젝트', '', 'Personal project', '']],
    object:'bp-g-render', objBox:[831, 53, 779], cover:'bp-g1',
-   gallery:[['bp-g1', 172], ['bp-g2', 105], ['bp-g3', 136], ['bp-g4', 248], ['bp-g5', 159], ['bp-g6', 159]],
+   // [photo, thumb height at 200 wide, optional thumb crop to the photo's content (x0, y0, x1, y1 as fractions) so white margins don't make the gaps uneven]
+   gallery:[['bp-g1', 172], ['bp-g2', 87, [.092, .14, .935, .84]], ['bp-g3', 136], ['bp-g4', 248], ['bp-g5', 25, [0, .364, 1, .674]], ['bp-g6', 25, [.049, .361, 1, .677]]],
    pairs:[['bp-g5', 'bp-g6']],   // shown side by side in the scroll (user's Figma layout, page '클로드')
    pages:[{imgs:['bp-hero'], note:'손잡이를 뒤가 아니라 <u>위로</u>. 힘점이 상부 중심에'},
           {imgs:['bp-side','bp-hand'], note:'엄지가 자연스럽게 얹히는 곡면'},
@@ -1506,6 +1510,8 @@ const SCAT = [
 // the object picture on every note: a bit bigger and closer to the text than its Figma slide (user's Figma layout)
 const OBJ_GROW = 1.085, OBJ_DX = 42, OBJ_DY = -46;   // scale, then move right (u) and up (v)
 const objStyle = ([l, t, h]) => `left:calc(${l + OBJ_DX} * var(--u));top:calc(${t + OBJ_DY} * var(--v));height:calc(${Math.round(h * OBJ_GROW)} * var(--v))`;
+// a strip thumbnail; with a crop box it shows only that part of the photo (background sized and placed to it)
+const thumb = (n, c) => !c ? `<img src="${IMG(n)}" alt="">` : `<span class="th" style="background-image:url('${IMG(n)}');background-size:${(100 / (c[2] - c[0])).toFixed(2)}% auto;background-position:${c[2] - c[0] < 1 ? (c[0] / (1 - (c[2] - c[0])) * 100).toFixed(2) : 0}% ${c[3] - c[1] < 1 ? (c[1] / (1 - (c[3] - c[1])) * 100).toFixed(2) : 0}%"></span>`;
 function renderGallery(w){
   proj.innerHTML = `
     <div class="ag">
@@ -1523,8 +1529,9 @@ function renderGallery(w){
           if (p && rows.some(r => r.includes(p[0]))) rows.find(r => r.includes(p[0])).push(n); else rows.push([n]); return rows; }, [])
         .map(r => `<section class="ag-view${r.length > 1 ? ' pair' : ''}">${r.map(n => `<img src="${IMG(n)}" alt="${w.name}">`).join('')}</section>`).join('')}
       <div class="ag-peek" aria-hidden="true"><img alt=""></div>
-      <nav class="ag-strip" aria-label="사진">${w.gallery.map(([n, h], i) =>
-        `<button style="--h:${h}" data-big="${IMG(n)}" aria-label="사진 ${i + 1}"><img src="${IMG(n)}" alt=""></button>`).join('')}</nav>
+      <nav class="ag-strip" aria-label="사진">${w.gallery.filter(([n]) => !(w.pairs || []).some(p => p[1] === n)).map(([n, h, c], i) => {
+        const p = (w.pairs || []).find(p => p[0] === n), parts = p ? p.map(m => w.gallery.find(g => g[0] === m)) : [[n, h, c]];
+        return `<button style="--h:${h}"${p ? ' class="pair"' : ''} data-big="${IMG(n)}" aria-label="사진 ${i + 1}">${parts.map(([m, , k]) => thumb(m, k)).join('')}</button>`; }).join('')}</nav>
     </div>`;
   const peek = proj.querySelector('.ag-peek'), pim = peek.querySelector('img');
   proj.querySelectorAll('.ag-strip button').forEach(b => {
