@@ -986,12 +986,12 @@ const WORKS = [
           {imgs:['bug-ear1','bug-ear2'], note:'착용 컷'}]},
 ];
 const byId = Object.fromEntries(WORKS.map(w => [w.id, w]));
-const PROJECT_STACK = [['bp',300,214],['auto',186,118],['dz',252,108],['ak',118,98],['24',300,282],['poi',196,136],['bug',158,116]];
+const PROJECT_STACK = [['bp',300,214],['auto',186,118],['dz',252,108],['ak',170,140],['24',300,282],['poi',196,136],['bug',158,116]];
 // ---- filler stones: small stones that belong to no project, only there for the look of the tower ----
 // going up from the bottom, one is slipped in after every FILL_EVERY projects (random each time, and only between
 // projects, never on top); every one gets its own random shape, turn, size, sideways offset and surface on each visit
 const FILL_EVERY = [2, 4];      // projects between two filler stones (min, max)
-const FILL_W = [36, 54];        // width range (layout px, before the stack is scaled) — at most half the smallest project stone (ak 118)
+const FILL_W = [92, 112];       // width range (layout px, before the stack is scaled) — about half a project stone
 const FILL_ASPECT = [.5, .78];  // height / width range
 const FILL_JIT = 34;            // how far left/right of the centre line it may sit (px, total range)
 const FILL_ROT = 14;            // how far it may lean (deg, total range)
@@ -1036,7 +1036,7 @@ const CONTACT_AO_LEN = 9;  // px: how far that contact darkening reaches
 const SHADOW_RES = 2;      // shadow-layer pixels per layout px
 const NOTE_DELAY = 450;    // ms after letting go of a stone before its note opens (time to watch it fall)
 const STACK_SINK = 0;     // px each stone settles into the one below (0 = edges just touch, no overlap)
-const STACK_MIN_SCALE = .72;  // stones shrink to fit the screen down to this; a taller stack grows upward and the page scrolls
+const STACK_MIN_SCALE = .66; // stones shrink to fit the screen down to this; a taller stack grows upward and the page scrolls
 const D2R = Math.PI / 180, SHAPES = {};
 let FLOOR = 0;
 const worldCircles = (c, x, y, a) => { const cs = Math.cos(a), sn = Math.sin(a);
