@@ -1561,7 +1561,7 @@ function renderGallery(w){
         <img class="ag-obj${w.mobObj ? ' has-m' : ''}" src="${IMG(w.object)}" alt="${w.name} 오브제" style="${objStyle(w.objBox || [451, 0, 1027])}">
         ${w.mobObj ? `<img class="ag-obj-m" src="${IMG(w.mobObj)}" alt="${w.name} 오브제">` : ''}
       </section>
-      ${[w.cover, ...w.gallery.map(([n]) => n).filter(n => n !== w.cover)]   // scrolling down shows every photo, cover first
+      ${[w.cover, ...w.gallery.map(([n]) => n).filter(n => n !== w.cover && n !== w.object)]   // scrolling down shows every photo, cover first (not the object render again)
         .reduce((rows, n) => { const p = (w.pairs || []).find(p => p[1] === n);   // a pair's second photo joins the first one's row
           if (p && rows.some(r => r.includes(p[0]))) rows.find(r => r.includes(p[0])).push(n); else rows.push([n]); return rows; }, [])
         .map(r => `<section class="ag-view${r.length > 1 ? ' pair' : ''}">${r.map(n => `<img src="${IMG(n)}" alt="${w.name}">`).join('')}</section>`).join('')}
