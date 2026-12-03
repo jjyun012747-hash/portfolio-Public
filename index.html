@@ -339,6 +339,8 @@ body.note-open .chrome{background:#fff}
 .ag-cred span:nth-child(odd){white-space:nowrap}
 .ag-cred .en{grid-template-columns:max-content minmax(0,1fr);margin-top:calc(14 * var(--u))}
 .ag-view img{display:block;height:100%;width:auto;max-width:calc(100vw - var(--strip))}
+.ag-view.pair{display:flex;align-items:center}
+.ag-view.pair img{height:auto;width:calc(743 * var(--u));max-width:50%}
 /* hovering a thumbnail shows that photo big on the left */
 .ag-peek{position:fixed;left:0;top:var(--top);bottom:0;right:var(--strip);z-index:3;background:#fff;opacity:0;pointer-events:none;transition:opacity .16s}
 .ag-peek.on{opacity:1}
@@ -892,6 +894,7 @@ const WORKS = [
    credits:[['개인 프로젝트', '', 'Personal project', '']],
    object:'bp-g-render', objBox:[831, 53, 779], cover:'bp-g1',
    gallery:[['bp-g1', 172], ['bp-g2', 105], ['bp-g3', 136], ['bp-g4', 248], ['bp-g5', 159], ['bp-g6', 159]],
+   pairs:[['bp-g5', 'bp-g6']],   // shown side by side in the scroll (user's Figma layout, page '클로드')
    pages:[{imgs:['bp-hero'], note:'손잡이를 뒤가 아니라 <u>위로</u>. 힘점이 상부 중심에'},
           {imgs:['bp-side','bp-hand'], note:'엄지가 자연스럽게 얹히는 곡면'},
           {imgs:['bp-explode','bp-parts'], note:'왼쪽·오른쪽 몸체 + 손잡이 + <u>구리 인서트</u>'}]},
@@ -1515,8 +1518,10 @@ function renderGallery(w){
           <div class="en">${w.credits.map(c => `<span>${c[2]}</span><span>${c[3]}</span>`).join('')}</div></div>
         <img class="ag-obj" src="${IMG(w.object)}" alt="${w.name} 오브제" style="${objStyle(w.objBox || [451, 0, 1027])}">
       </section>
-      ${[w.cover, ...w.gallery.map(([n]) => n).filter(n => n !== w.cover)].map((n, i) =>   // scrolling down shows every photo, cover first
-        `<section class="ag-view"><img src="${IMG(n)}" alt="${w.name}${i ? ' ' + (i + 1) : ''}"></section>`).join('')}
+      ${[w.cover, ...w.gallery.map(([n]) => n).filter(n => n !== w.cover)]   // scrolling down shows every photo, cover first
+        .reduce((rows, n) => { const p = (w.pairs || []).find(p => p[1] === n);   // a pair's second photo joins the first one's row
+          if (p && rows.some(r => r.includes(p[0]))) rows.find(r => r.includes(p[0])).push(n); else rows.push([n]); return rows; }, [])
+        .map(r => `<section class="ag-view${r.length > 1 ? ' pair' : ''}">${r.map(n => `<img src="${IMG(n)}" alt="${w.name}">`).join('')}</section>`).join('')}
       <div class="ag-peek" aria-hidden="true"><img alt=""></div>
       <nav class="ag-strip" aria-label="사진">${w.gallery.map(([n, h], i) =>
         `<button style="--h:${h}" data-big="${IMG(n)}" aria-label="사진 ${i + 1}"><img src="${IMG(n)}" alt=""></button>`).join('')}</nav>
