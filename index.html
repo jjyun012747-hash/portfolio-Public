@@ -67,8 +67,6 @@ body.note-open .chrome{background:#fff}
 .head .m{font-family:var(--mono);font-size:10px;color:var(--mute)}
 .head b{display:block;font-size:15px;font-weight:700;color:var(--ink);margin:2px 0 3px}
 @media (min-width:701px){.stage .txt{display:none}}
-/* 사이트 전체에 얇은 종이 노이즈 */
-body::after{content:"";position:fixed;inset:0;z-index:999;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:220px 220px;opacity:.16;mix-blend-mode:multiply}
 .head p{margin:0;font-size:13px;font-weight:500}
 .head small{display:block;margin-top:4px;font-family:var(--mono);font-size:10px;color:var(--mute);font-style:italic}
 
