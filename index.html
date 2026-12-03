@@ -35,6 +35,8 @@
 }
 html,body{height:100%}
 body{background:var(--paper);color:var(--ink);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+body.tall{overflow-x:hidden;overflow-y:auto}   /* stack taller than the screen (see STACK_MIN_SCALE) */
+body.tall.sheet-open{overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 :focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 
@@ -110,6 +112,10 @@ body.note-open .chrome{background:#fff}
 .txt.kws b{opacity:1;font-weight:500;font-size:11px;color:var(--mute)}
 /* desktop: the stage is drawn smaller than on phones, so the stone labels get bigger type */
 @media (min-width:701px){.stage .txt{font-size:13px}.stage .txt b{font-size:16px}.stage .txt .m{font-size:12px}}
+/* hovering a stone (or its label): label goes bold and full ink, others stay light */
+.stage .txt b{font-weight:500}
+.stage .txt.hl,.stage .txt:hover{color:var(--ink)}
+.stage .txt.hl b,.stage .txt:hover b{font-weight:800;opacity:1}
 
 .ghost{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));border:1.2px dashed var(--ink);border-radius:50%;opacity:.45;pointer-events:none}
 .path{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
@@ -871,7 +877,7 @@ const PEBBLE = (() => {
 const A = p => ASSETS[p] || p;
 const IMG = n => A(`img/${n}.jpg`);
 const WORKS = [
-  {id:'bp', no:'01', name:'Balanced Pour', sub:'소스 서버', tier:'main', team:'개인',
+  {id:'bp', no:'07', name:'Balanced Pour', sub:'소스 서버', tier:'main', team:'개인',
    line:'힘점을 위로 옮겨, 한 손으로도 기울지 않고 따를 수 있는 소스 서버.',
    role:'오브젝트 디자인, 제작, 촬영', people:['개인 프로젝트'], keys:['손으로 생각하기'],
    intro:['기존 소스 서버는 손잡이가 후면에 위치해 무게중심이 뒤로 치우쳐 한 손으로 사용하기 어렵다.',
@@ -887,7 +893,7 @@ const WORKS = [
    pages:[{imgs:['bp-hero'], note:'손잡이를 뒤가 아니라 <u>위로</u>. 힘점이 상부 중심에'},
           {imgs:['bp-side','bp-hand'], note:'엄지가 자연스럽게 얹히는 곡면'},
           {imgs:['bp-explode','bp-parts'], note:'왼쪽·오른쪽 몸체 + 손잡이 + <u>구리 인서트</u>'}]},
-  {id:'auto', no:'02', name:'Automatic', sub:'the girl in the velvet motel', tier:'main', team:'협업',
+  {id:'auto', no:'06', name:'Automatic', sub:'the girl in the velvet motel', tier:'main', team:'협업',
    line:'과거로 돌아가고 싶은 소녀를 위해 만든, 프랙탈 구조의 이어커프와 반지.',
    role:'오브제 디자인', people:['송명근 — 아트 디렉터, 그래픽 디자이너, 포토그래퍼','함수빈 — 필름 메이킹','정지윤 — 오브제 디자인','이소정 — 모델, 스타일링'], keys:['이야기를 가진 오브제'],
    intro:['과거를 향한 노스텔지어를 품은 소녀. 과거로 돌아가기 위한 매개체인 이어커프와 반지를 제작하였다.',
@@ -906,7 +912,7 @@ const WORKS = [
    pages:[{imgs:['auto-logo','auto-1'], note:'과거로 돌아가기 위한 <u>매개체</u>'},
           {imgs:['auto-2'], note:'하이 클리어 SLA 레진 → 무광 마감'},
           {imgs:['auto-3','auto-4'], note:'스프레이 도장 버전'}]},
-  {id:'dz', no:'03', name:'Dizzymunzzy', sub:'밴드 키링 굿즈', tier:'main', team:'개인',
+  {id:'dz', no:'05', name:'Dizzymunzzy', sub:'밴드 키링 굿즈', tier:'main', team:'개인',
    line:'디지먼지의 돌무더기에서 마음에 드는 돌멩이 하나를 쏙 빼왔습니다.',
    role:'오브젝트 디자인, 모델링·렌더링', people:['개인 프로젝트'], keys:['이야기를 가진 오브제','낯설게 귀여운'],
    intro:['밴드 디지먼지를 위한 키링 굿즈.','디지먼지의 돌무더기에서 마음에 드는 돌멩이 하나를 쏙 빼왔습니다. 주머니에 넣어 오래오래 아껴주세요.','금형으로 양산까지 진행했습니다.'],
@@ -934,7 +940,7 @@ const WORKS = [
    gallery:[['ak-g1', 112], ['ak-g2', 83]],
    pages:[{imgs:['ak-bow','ak-hook'], note:'선사시대에 악기가 있었다면?'},
           {imgs:['ak-proc'], note:'만들면서 형태 정하기'}]},
-  {id:'24', no:'05', name:'24h', sub:'가구 제작', tier:'sub', team:'2인팀',
+  {id:'24', no:'03', name:'24h', sub:'가구 제작', tier:'sub', team:'2인팀',
    line:'책과 오브제가 하나의 전시처럼 보이는 반원 형태의 책장.',
    role:'제작, 브랜딩', people:['2인팀 프로젝트'], keys:[],
    intro:['책장은 책을 보관하는 가구지만, 사용자는 책과 오브제를 함께 배치하며 취향을 드러낸다.',
@@ -949,7 +955,7 @@ const WORKS = [
    gallery:[['h24-g1', 103], ['h24-g2', 300], ['h24-g3', 300], ['h24-g4', 300], ['h24-g5', 100]],
    pages:[{imgs:['24-1','24-2'], note:'[메모]'},
           {imgs:['24-proc'], note:'[과정 메모]'}]},
-  {id:'poi', no:'06', name:'POI', sub:'컬러 코스메틱 브랜드', tier:'sub', team:'개인',
+  {id:'poi', no:'02', name:'POI', sub:'컬러 코스메틱 브랜드', tier:'sub', team:'개인',
    line:'펀칭과 다이컷 사이로 컬러가 드러나는, 귀엽지만 어딘가 기묘한 코스메틱.',
    role:'브랜드·제품 디자인', people:['개인 프로젝트'], keys:['낯설게 귀여운'],
    intro:['POI는 펀칭과 다이컷에서 영감을 받은 코스메틱 브랜드입니다.','알록달록한 컬러와 둥근 펀칭, 자유로운 형태의 다이컷을 활용해 잘려 나간 틈 사이로 컬러가 드러나는 모습을 표현합니다. 이를 통해 귀엽지만 어딘가 기묘하고, 익숙하지만 조금은 엉뚱한 POI만의 컬러 코스메틱을 완성합니다.'],
@@ -964,7 +970,7 @@ const WORKS = [
    pages:[{imgs:['poi-hero'], note:'둥근 펀칭 + 자유로운 다이컷'},
           {imgs:['poi-one','poi-group'], note:'잘려 나간 틈 사이로 <u>컬러</u>'},
           {imgs:['poi-card'], note:'익숙하지만 조금은 엉뚱하게'}]},
-  {id:'bug', no:'07', name:'Bug Ear Cuff', sub:'벌레 이어커프', tier:'sub', team:'협업',
+  {id:'bug', no:'01', name:'Bug Ear Cuff', sub:'벌레 이어커프', tier:'sub', team:'협업',
    line:'벌레를 컨셉으로 한 이어커프.',
    role:'오브제 디자인, 제작', people:['이재희 — 아트 디렉터','정지윤 — 오브제 디자인, 제작'], keys:['낯설게 귀여운'],
    intro:['벌레 컨셉 이어커프.','<span class="todo">[작업 설명 보강 필요]</span>'],
@@ -979,14 +985,38 @@ const WORKS = [
           {imgs:['bug-ear1','bug-ear2'], note:'착용 컷'}]},
 ];
 const byId = Object.fromEntries(WORKS.map(w => [w.id, w]));
-const STACK = [['bp',300,214],['auto',186,118],['dz',252,108],['ak',70,58],['24',300,282],['poi',196,136],['bug',158,116]];
+const PROJECT_STACK = [['bp',300,214],['auto',186,118],['dz',252,108],['ak',70,58],['24',300,282],['poi',196,136],['bug',158,116]];
+// ---- filler stones: small stones that belong to no project, only there for the look of the tower ----
+// going up from the bottom, one is slipped in after every FILL_EVERY projects (random each time, and only between
+// projects, never on top); every one gets its own random shape, turn, size, sideways offset and surface on each visit
+const FILL_EVERY = [2, 4];      // projects between two filler stones (min, max)
+const FILL_W = [56, 96];        // width range (layout px, before the stack is scaled)
+const FILL_ASPECT = [.5, .78];  // height / width range
+const FILL_JIT = 34;            // how far left/right of the centre line it may sit (px, total range)
+const FILL_ROT = 14;            // how far it may lean (deg, total range)
+const FILL = {};
+const STACK = (() => {
+  const up = [...PROJECT_STACK].reverse(), out = [], R = (a, b) => a + Math.random() * (b - a);
+  let next = Math.round(R(FILL_EVERY[0] - .49, FILL_EVERY[1] + .49)), n = 0;
+  up.forEach((s, i) => {
+    out.push(s);
+    if (++n < next || i === up.length - 1) return;
+    const id = 'fill' + Object.keys(FILL).length, w = Math.round(R(...FILL_W)), h = Math.round(w * R(...FILL_ASPECT));
+    PEB_CFG[id] = {net: Math.floor(Math.random() * PEB_NETS.length), yaw: R(0, 360), roll: R(-25, 25), tilt: R(4, 20),
+      seed: 1 + Math.floor(Math.random() * 997), rock: Math.floor(Math.random() * 4), amt: R(.35, .9)};
+    FILL[id] = {tex: PROJECT_STACK[Math.floor(Math.random() * PROJECT_STACK.length)][0], jit: (Math.random() - .5) * FILL_JIT, rot: (Math.random() - .5) * FILL_ROT};
+    out.push([id, w, h]);
+    n = 0; next = Math.round(R(FILL_EVERY[0] - .49, FILL_EVERY[1] + .49));
+  });
+  return out.reverse();
+})();
 const LAYOUT = {
   desk:{W:1440,H:900,cx:720,y0:62,y1:884,slot:{x:1110,y:300,s:1},fxw:330,info:{x:960,y:500,w:340},head:{x:1400,y:800},txt:{x:340,w:200},stroke:3,focus:false},
   mob:{W:390,H:844,cx:262,y0:64,y1:830,slot:{x:195,y:300,s:1},fxw:270,info:{x:24,y:500,w:342},head:{x:374,y:56},txt:{x:16,w:110},stroke:2.5,focus:true}
 };
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const SHAPE = {}; WORKS.forEach(w => { const a = 40 + rnd()*20, c = 42 + rnd()*16; SHAPE[w.id] = `${a|0}% ${100-a|0}% ${c|0}% ${100-c|0}% / ${c|0}% ${a|0}% ${100-a|0}% ${100-c|0}%`; });
-const ROT = STACK.map(() => (rnd() - .5) * 5);
+const ROT = STACK.map(([id]) => FILL[id] ? FILL[id].rot : (rnd() - .5) * 5);
 // ---- stone tower physics (tunable) ----
 const PHYS_G = 8500;       // gravity, px/s² (higher = heavier, quicker drop)
 const PHYS_BOUNCE = .04;   // how much a stone bounces when it lands (stone barely bounces)
@@ -1005,11 +1035,12 @@ const CONTACT_AO_LEN = 9;  // px: how far that contact darkening reaches
 const SHADOW_RES = 2;      // shadow-layer pixels per layout px
 const NOTE_DELAY = 450;    // ms after letting go of a stone before its note opens (time to watch it fall)
 const STACK_SINK = 0;     // px each stone settles into the one below (0 = edges just touch, no overlap)
+const STACK_MIN_SCALE = .72;  // stones shrink to fit the screen down to this; a taller stack grows upward and the page scrolls
 const D2R = Math.PI / 180, SHAPES = {};
 let FLOOR = 0;
 const worldCircles = (c, x, y, a) => { const cs = Math.cos(a), sn = Math.sin(a);
   return c.map(([cx, cy, r]) => [x + cx * cs - cy * sn, y + cx * sn + cy * cs, r]); };
-const JIT = STACK.map(() => (rnd() - .5) * 6);
+const JIT = STACK.map(([id]) => FILL[id] ? FILL[id].jit : (rnd() - .5) * 6);
 
 const $ = s => document.querySelector(s);
 const stage = $('#stage'), info = $('#info'), tag = $('#tag'), ghost = $('#ghost'), dot = $('#dot'), svg = null, line = null;
@@ -1017,8 +1048,17 @@ const stage = $('#stage'), info = $('#info'), tag = $('#tag'), ghost = $('#ghost
 let L, scale = 1, picked = null, POS = {};
 const els = {}, txts = {};
 
+const tex = id => FILL[id] ? FILL[id].tex : id;
 STACK.forEach(([id], i) => {
   const w = byId[id];
+  if (!w){   // filler stone: no label, can't be picked or opened (it still rocks and falls with the tower)
+    const el = document.createElement('div');
+    el.className = 'peb fill'; el.dataset.id = id; el.setAttribute('aria-hidden', 'true');
+    el.style.setProperty('--d', (i * 0.07).toFixed(2) + 's');
+    el.innerHTML = `<img src="${A(`img/col-${tex(id)}.webp`)}" alt=""><img class="pr" src="${A(`img/col-${tex(id)}.webp`)}" alt="">`;
+    stage.insertBefore(el, ghost); els[id] = el;
+    return;
+  }
   const el = document.createElement('button');
   el.className = 'peb'; el.dataset.id = id;
   el.style.setProperty('--d', (i * 0.07).toFixed(2) + 's');
@@ -1103,15 +1143,26 @@ function occlusion(){
 }
 function layout(){
   const vw = innerWidth, vh = innerHeight;
-  L = (vw < 700 || vw / vh < .8) ? LAYOUT.mob : LAYOUT.desk;
-  scale = Math.min(vw / L.W, vh / L.H);
+  const base = (vw < 700 || vw / vh < .8) ? LAYOUT.mob : LAYOUT.desk, mob = base === LAYOUT.mob;
+  const OV = 12, total = STACK.reduce((t, [, , h]) => t + h, 0) - OV * (STACK.length - 1);
+  const k = Math.min(1, Math.max(STACK_MIN_SCALE, (base.y1 - base.y0) / total));
+  // too many stones to fit at STACK_MIN_SCALE: the stage gets taller by the overflow (the stack still rests on the
+  // same floor), and the page scrolls so the upper stones can be reached
+  const extra = Math.max(0, Math.ceil(total * k - (base.y1 - base.y0)));
+  L = extra ? {...base, H: base.H + extra, y1: base.y1 + extra} : base;
+  scale = Math.min(vw / base.W, vh / base.H);
   stage.style.width = L.W+'px'; stage.style.height = L.H+'px';
-  stage.style.transform = `translate(${(vw - L.W*scale)/2}px, ${(vh - L.H*scale)/2}px) scale(${scale})`;
-  const hd = $('#head'); hd.hidden = L === LAYOUT.mob;
+  stage.style.transform = `translate(${(vw - L.W*scale)/2}px, ${(vh - base.H*scale)/2}px) scale(${scale})`;
+  const tall = extra > 0, wasTall = document.body.classList.contains('tall');
+  document.body.classList.toggle('tall', tall);
+  if (tall && !wasTall){   // start at the base of the stack (not wherever the browser restores the scroll to)
+    history.scrollRestoration = 'manual';
+    const toBase = () => scrollTo(0, document.documentElement.scrollHeight);
+    requestAnimationFrame(toBase); addEventListener('load', toBase, {once: true}); setTimeout(toBase, 400);
+  }
+  const hd = $('#head'); hd.hidden = mob;
   Object.assign(info.style, {left:L.info.x+'px', top:L.info.y+'px', width:L.info.w+'px'});
   let tmin = 0;
-  const OV = 12, total = STACK.reduce((t, [, , h]) => t + h, 0) - OV * (STACK.length - 1);
-  const k = Math.min(1, (L.y1 - L.y0) / total), mob = L === LAYOUT.mob;
   // stack from the bottom: the stones are solids, so lower each one until its 3D underside meets the 3D top
   // of the stones already placed (height maps over the ground plane x × depth), not where their outlines meet
   const top = new Map(), CELL = 2, key = (a, b) => a * 65536 + b;   // ground cell → highest surface placed so far
@@ -1146,8 +1197,10 @@ function layout(){
     el.style.width = w+'px'; el.style.height = h+'px'; el.style.setProperty('--r', p.r+'deg'); el.style.zIndex = 2 + i;
     place(id, p.x, p.y);
     const t = txts[id];
+    if (t){
     t.style.setProperty('--tw', L.txt.w+'px'); t.style.left = L.txt.x+'px'; const ty = Math.max(p.y - h * .5 + (mob ? 0 : 6), tmin); t.style.top = ty+'px'; tmin = ty + (mob ? 52 : 76);
     t.querySelector('.r').hidden = true;   // same label as on mobile: number, name, subtitle
+    }
     pts.push([L.cx + JIT[i] * .4, p.y - h * .46], [L.cx + JIT[i] * .4 + 1, p.y + h * .46]);
   });
   kw.style.setProperty('--tw', L.txt.w+'px'); kw.style.left = L.txt.x+'px'; kw.style.top = (L.y1 - 46)+'px'; kw.hidden = true;
@@ -1385,9 +1438,9 @@ stage.addEventListener('pointermove', e => {
     return;
   }
   const el = e.target.closest('button.peb, .txt[data-id]'), id = el && el.dataset.id;
-  const st = e.target.closest('button.peb');
+  const st = e.target.closest('.peb');
   const hd = $('#head');
-  if (st && !busy) { const q = POS[st.dataset.id], w = byId[st.dataset.id]; hd.innerHTML = `<span class="m">(${w.no})</span><b>${w.name}</b>${w.sub}<br>${w.team} · ${w.role}`; hd.style.left = (q.x + q.w / 2 + 28)+'px'; hd.style.top = q.y+'px'; hd.classList.add('on'); } else hd.classList.remove('on');
+  hd.classList.remove('on');   // no info card beside the stone; the label on the left lights up instead (.txt.hl)
   if (st && st.dataset.id !== lastHover && e.pointerType === 'mouse') teeter(st.dataset.id);
   lastHover = st ? st.dataset.id : null;
   Object.entries(txts).forEach(([k, t]) => t.classList.toggle('hl', k === id));
@@ -1416,7 +1469,8 @@ info.addEventListener('click', e => { const b = e.target.closest('[data-note]');
 
 // ---- index ----
 const list = $('#list'), peek = $('#peek');
-list.innerHTML = WORKS.map(w => `<button class="row" data-note="${w.id}" data-peek="${IMG(w.pages[0].imgs.at(-1))}">
+const BY_NO = [...WORKS].sort((a, b) => a.no.localeCompare(b.no));   // numbers count up from the bottom stone
+list.innerHTML = BY_NO.map(w => `<button class="row" data-note="${w.id}" data-peek="${IMG(w.pages[0].imgs.at(-1))}">
   <span class="n"><i class="${w.tier}"></i>${w.no}</span><span class="t">${w.name}</span><span class="k">${w.team}</span>
   <span class="r">${w.role}</span><span class="w">${w.keys.map(k => `<span class="kw">${k}</span>`).join('')}</span></button>`).join('');
 list.addEventListener('click', e => { const r = e.target.closest('.row'); if (r) openNote(r.dataset.note); });
@@ -1429,7 +1483,7 @@ list.addEventListener('pointermove', e => {
 list.addEventListener('pointerleave', () => peek.classList.remove('on'));
 
 // ---- project page: photos scattered on white, each pinned with a black dot and number ----
-$('#tabs').innerHTML = WORKS.map(w => `<button data-tab="${w.id}">${w.no}</button>`).join('');
+$('#tabs').innerHTML = BY_NO.map(w => `<button data-tab="${w.id}">${w.no}</button>`).join('');
 const proj = $('#proj'), lb = $('#lb');
 let nw = null;
 // width, horizontal place, vertical nudge, where the dot sits
@@ -1536,7 +1590,7 @@ route();
 Object.values(els).forEach(el => el.classList.add('wait'));
 const reveal = () => Object.values(els).forEach(el => el.classList.remove('wait'));
 setTimeout(reveal, 4000);
-PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-${id}.webp`), color: A(`img/col-${id}-color.webp`)})), r => {
+PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-${tex(id)}.webp`), color: A(`img/col-${tex(id)}${FILL[id] ? '' : '-color'}.webp`)})), r => {
     const [a, b] = els[r.id].querySelectorAll('img');
     if (r.base) a.src = r.base; if (r.color) b.src = r.color;
     a.decode().catch(() => {}).finally(() => els[r.id].classList.remove('wait'));
