@@ -11,7 +11,8 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;700&family=Roboto:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;700&family=Roboto:wght@400;500&family=Inter:wght@300;400&family=Imbue:opsz,wght@10..100,700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <style>
 /* Freesentation (Korean) from the noonnu CDN, so it shows the same on computers that don't have it installed */
@@ -47,16 +48,16 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   font-family:var(--mono);font-size:17px;letter-spacing:.02em;pointer-events:none}
 .chrome > *{pointer-events:auto}
 .me{display:grid;gap:10px}
-.me b{font-family:var(--sans);font-weight:700;font-size:19px;letter-spacing:0}
+.me b{font-family:var(--sans);font-weight:400;font-size:19px;letter-spacing:0;-webkit-text-stroke:.63px var(--ink)}
 .me ul{list-style:none;margin:0;padding:0;color:var(--mute);line-height:1.6}
 body.sheet-open .me ul{display:none}
 .home{color:inherit;text-decoration:none}
 .home:hover{text-decoration:underline;text-underline-offset:3px}
 /* 시트를 스크롤해도 글자가 메뉴 밑으로 겹치지 않게 상단 바를 불투명하게 */
-body.sheet-open .chrome{background:var(--paper);padding-bottom:12px}
+body.sheet-open .chrome{background:#fff;padding-bottom:12px}
 body.note-open .chrome{background:#fff}
 .nav{display:flex;gap:18px}
-.nav button{padding:4px 0;border-bottom:1px solid transparent}
+.nav button{padding:4px 0;border-bottom:.8px solid transparent}
 .nav button:hover,.nav button[aria-current="true"]{border-color:var(--ink)}
 .count{position:fixed;z-index:30;font-family:var(--mono);font-size:11px;color:var(--mute);
   right:max(20px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px))}
@@ -144,41 +145,129 @@ body.note-open .chrome{background:#fff}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .sheet h3{margin:0 0 28px;font-family:var(--mono);font-size:11px;font-weight:500;color:var(--mute)}
 
-.list{max-width:1180px;margin:0 auto}
-.row{display:grid;grid-template-columns:56px minmax(0,1.3fr) minmax(0,.6fr) minmax(0,1.4fr) minmax(0,1.3fr);gap:16px;align-items:baseline;width:100%;text-align:left;
-  padding:16px 0;border-top:1px solid var(--line);transition:opacity .2s}
-.row:last-child{border-bottom:1px solid var(--line)}
+/* ---------- Index / About / Contact: laid out on the user's 1920-wide Figma frames (page 웹사이트), 1u = 1 Figma px ---------- */
+.sheet.fg{--u:calc(100vw / 1920);background:#fff;padding:var(--top,61px) 0 calc(80px + env(safe-area-inset-bottom,0px))}
+.ix{display:flex;align-items:flex-start;padding:calc(102 * var(--u)) 0 0 calc(135 * var(--u))}
+.filter{flex:0 0 calc(810 * var(--u));display:flex;flex-direction:column;align-items:flex-start;gap:calc(19 * var(--u))}
+.filter button{font-family:"Instrument Serif",serif;font-size:calc(26 * var(--u));line-height:calc(39 * var(--u));color:#4a4a47;transition:color .2s}
+.filter button:hover,.filter button[aria-pressed="true"]{color:#151515}
+.list{display:flex;flex-direction:column;gap:calc(42 * var(--u))}
+.row{display:flex;align-items:center;text-align:left;padding:0;transition:opacity .2s}
 .list:hover .row{opacity:.28}
 .list .row:hover{opacity:1}
-.row .n{font-family:var(--mono);font-size:11px;display:flex;gap:6px;align-items:center}
-.row .n i{width:7px;height:7px;border-radius:50%;border:1px solid var(--ink)}
-.row .n i.main{background:var(--ink)}
-.row .t{font-size:clamp(20px,2.4vw,30px);font-weight:700;letter-spacing:-.02em}
-.row .k,.row .r,.row .w{font-size:13px;color:#4a4a47;line-height:1.5}
-.row .w{display:flex;flex-wrap:wrap;gap:4px 12px}
-.legend{max-width:1180px;margin:16px auto 0;font-family:var(--mono);font-size:11px;color:var(--mute);display:flex;gap:18px}
-.peek{position:fixed;z-index:25;width:220px;pointer-events:none;opacity:0;transition:opacity .15s;box-shadow:0 18px 30px -12px rgba(0,0,0,.35)}
+.row .n{flex:0 0 calc(80 * var(--u));font-family:"Instrument Serif",serif;font-size:calc(32 * var(--u));line-height:calc(19 * var(--u));color:#151515}
+.row .t{flex:0 0 calc(410 * var(--u));font-family:"Instrument Serif",serif;font-weight:400;font-size:calc(39 * var(--u));line-height:calc(51 * var(--u));letter-spacing:-.02em;color:#151515}
+/* the Figma texts thickened with a stroke: names (centre stroke), the active filter, the English headline and the keywords (outside stroke) */
+.row .t{-webkit-text-stroke:.0333em #151515}
+.filter button[aria-pressed="true"]{-webkit-text-stroke:.023em #000;paint-order:stroke fill}
+.ab-intro .en h2{-webkit-text-stroke:.6px currentColor;paint-order:stroke fill}
+.kwr>b{-webkit-text-stroke:.038em #000;paint-order:stroke fill}
+.row .tg{display:contents}
+.row .k{flex:0 0 calc(200 * var(--u))}
+.row .k,.row .r{font-family:"Noto Sans KR",sans-serif;font-size:calc(17 * var(--u));line-height:calc(25 * var(--u));color:#4a4a47;white-space:nowrap}
+.peek{position:fixed;z-index:25;width:200px;aspect-ratio:200/220;object-fit:cover;background:#fff;pointer-events:none;opacity:0;transition:opacity .15s;box-shadow:0 18px 30px -12px rgba(0,0,0,.35)}
 .peek.on{opacity:1}
+/* touch screens have no hover: the row passing 45% of the screen height acts as hovered, its picture sits bottom-right */
+.list.scan .row{opacity:.28}
+.list.scan .row.act{opacity:1}
+.peek.fixed{left:auto;top:auto;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(28px + env(safe-area-inset-bottom,0px));width:160px}
 
 .kw{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .kw::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--blue)}
 
-.about{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:56px}
-.about .lead{margin:0;font-size:clamp(22px,2.6vw,34px);font-weight:500;line-height:1.45;letter-spacing:-.02em;text-wrap:balance}
-.about .short{margin:24px 0 0;font-size:14px;color:var(--mute);line-height:1.6}
-.kws{display:grid;gap:0}
-.kws div{padding:18px 0;border-top:1px solid var(--line);display:grid;gap:8px}
-.kws div:last-child{border-bottom:1px solid var(--line)}
-.kws b{font-size:17px}
-.kws p{margin:0;font-size:13px;line-height:1.65;color:#4a4a47;max-width:52ch}
-.cv{margin-top:40px;font-size:13px;line-height:1.9}
-.cv span{font-family:var(--mono);font-size:11px;color:var(--mute);display:inline-block;width:88px}
-.todo{color:var(--blue)}
+/* About: intro + info table on the left, the three keywords on the right */
+.ab{display:flex;align-items:flex-start;padding:calc(94 * var(--u)) 0 0 calc(135 * var(--u));color:#000}
+.ab-l{flex:0 0 calc(848 * var(--u));margin-top:calc(8 * var(--u));display:flex;flex-direction:column;gap:calc(174 * var(--u))}
+.ab-intro{display:flex;flex-direction:column;gap:calc(82 * var(--u))}
+.ab-intro>div{display:flex;flex-direction:column;gap:calc(47 * var(--u))}
+.ab h2,.ab p{margin:0;font-weight:400}
+.ab-intro .kr h2{font-family:"Pretendard",sans-serif;font-weight:700;font-size:calc(30.79 * var(--u));line-height:1.4}
+.ab-intro .kr p{font-family:"Pretendard",sans-serif;font-weight:300;font-size:calc(21.91 * var(--u));line-height:1.51;letter-spacing:-.02em}
+.ab-intro .en{color:rgba(0,0,0,.48)}
+.ab-intro .en h2{font-family:"Instrument Serif",serif;font-size:calc(31 * var(--u));line-height:1.39}
+.ab-intro .en p{font-family:"Inter",sans-serif;font-weight:300;font-size:calc(22 * var(--u));line-height:1.5;letter-spacing:-.02em}
+.ab-intro p+p{margin-top:1.51em}
+.ab-info{display:flex;flex-direction:column;gap:calc(66 * var(--u))}
+.ab-row{display:flex;align-items:flex-start}
+.ab-row>b{flex:0 0 calc(148 * var(--u));font-family:"Imbue",serif;font-weight:700;font-size:calc(19 * var(--u));line-height:calc(27 * var(--u));color:rgba(0,0,0,.9)}
+.ab-row .cells{display:flex;align-items:flex-start;margin-top:calc(5 * var(--u))}
+.ab-row .c{display:flex;flex-direction:column;gap:calc(24 * var(--u))}
+.ab-row .c.kr{flex:0 0 calc(361 * var(--u))}
+.ab-row .c.en{opacity:.55}
+.ab-row .it{display:flex;flex-direction:column;gap:calc(3 * var(--u));font-family:"Pretendard",sans-serif;font-size:calc(15.88 * var(--u));line-height:1.2}
+.ab-row .c.en .it>span:first-child:not(.p){font-family:"Inter",sans-serif;font-size:calc(16 * var(--u))}
+.ab-row .it small{font-weight:300;font-size:calc(14.29 * var(--u));color:rgba(0,0,0,.7)}
+.ab-row .it.nm{flex-direction:row;align-items:center;gap:calc(9 * var(--u))}
+.ab-row .it.nm i{width:0;height:calc(11 * var(--u));border-left:1px solid #000}
+.ab-row .it.cn{gap:calc(2 * var(--u))}
+.ab-r{margin-left:calc(382 * var(--u));flex:0 0 calc(502 * var(--u));display:flex;flex-direction:column;gap:calc(112 * var(--u))}
+.kwr{display:flex;align-items:flex-start}
+.kwr>b{flex:0 0 calc(123 * var(--u));font-family:"Instrument Serif",serif;font-weight:400;font-size:calc(26 * var(--u));line-height:1.6;letter-spacing:-.005em}
+.kwr>div{margin-top:calc(10 * var(--u));display:flex;flex-direction:column;gap:calc(27 * var(--u))}
+.kwr p{font-size:calc(17.01 * var(--u));line-height:1.6}
+.kwr .kk{font-family:"Freesentation",sans-serif;width:calc(var(--w) * var(--u))}
+.kwr .ke{font-family:"Roboto",sans-serif;color:rgba(0,0,0,.33);width:calc(296 * var(--u))}
 
-.contact{max-width:1180px;margin:0 auto;display:grid;gap:22px}
-.contact div{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;padding:18px 0;border-top:1px solid var(--line)}
-.contact span{font-family:var(--mono);font-size:11px;color:var(--mute);width:88px}
-.contact b{font-size:clamp(20px,3vw,34px);font-weight:500;user-select:all}
+/* Contact: three ruled rows */
+.ct{margin:calc(77 * var(--u)) 0 0 calc(370 * var(--u));width:calc(1180 * var(--u));display:flex;flex-direction:column;gap:calc(22 * var(--u))}
+.ct-row{display:flex;align-items:flex-start;height:calc(81 * var(--u));box-sizing:border-box;padding-top:calc(27 * var(--u));border-top:.8px solid #d4d3cd;font-family:"Instrument Serif",serif;font-size:calc(20 * var(--u));line-height:calc(44 * var(--u))}
+.ct-row>span{flex:0 0 calc(108 * var(--u));color:#8b8b86}
+.ct-row b{font-weight:400;color:#000;user-select:all}
+.ct-row a{color:#000;text-decoration:underline;text-decoration-thickness:.8px;text-underline-offset:calc(7 * var(--u))}
+.ct-row a:hover{color:var(--blue)}
+.copy{position:relative;width:calc(12 * var(--u));height:calc(13 * var(--u));margin-left:calc(9 * var(--u))}
+.copy i{position:absolute;width:calc(9 * var(--u));height:calc(9 * var(--u));border:1px solid #4a4a4a;box-sizing:border-box;background:#fff;transition:background .2s}
+.copy i:first-child{left:calc(3 * var(--u));top:calc(4 * var(--u))}
+.copy i:last-child{left:0;top:0}
+.copy:hover i,.copy.done i{border-color:#000}
+.copy.done i:last-child{background:#000}
+
+/* phones and narrow windows: the Mobile / Index, About, Contact frames (375 wide) */
+@media (max-width:900px){
+  .ix{display:block;padding:23px 20px 0}
+  .filter{flex-direction:row;flex-wrap:wrap;gap:4px 29px}
+  .filter button{font-size:14px;line-height:21px}
+  .list{margin-top:32px;gap:22px}
+  .row{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:start;row-gap:4px}
+  .row .n{grid-row:span 2;padding-top:9px;font-size:15px;line-height:1.3}
+  .row .t{font-size:24px;line-height:1.3}
+  .row .tg{display:flex;flex-wrap:wrap;gap:0 12px}
+  .row .k{flex:none}
+  .row .k,.row .r{font-size:13px;line-height:1.5}
+
+  .ab{display:block;padding:35px 20px 0}
+  .ab br.b{display:none}
+  .ab-l{margin:0;gap:56px}
+  .ab-intro{gap:32px}
+  .ab-intro>div{gap:16px}
+  .ab-intro .kr h2,.ab-intro .en h2{font-size:20px;line-height:1.4}
+  .ab-intro .kr p,.ab-intro .en p{font-size:15px;line-height:1.51}
+  .ab-info{gap:32px}
+  .ab-row>b{flex-basis:80px;font-size:15px;line-height:1.4}
+  .ab-row .cells{flex-direction:column;gap:12px;margin-top:4px}
+  .ab-row .c{gap:20px}
+  .ab-row .c.kr{flex:none}
+  .ab-row .it{gap:2px;font-size:13px}
+  .ab-row .c.en .it>span:first-child:not(.p){font-size:13.1px}
+  .ab-row .it small{font-size:11.7px}
+  .ab-row .it.nm{gap:7px}
+  .ab-row .it.nm i{height:9px}
+  .ab-r{margin:56px 0 0;gap:32px}
+  .kwr{flex-direction:column;gap:10px}
+  .kwr>b{flex:none;font-size:20px;line-height:1.3}
+  .kwr>div{margin:0;gap:10px}
+  .kwr p{font-size:15px}
+  .kwr .kk{width:auto;max-width:calc(var(--wm,335) * 1px)}
+  .kwr .ke{width:auto}
+
+  .ct{margin:35px 20px 0;width:auto;gap:16px}
+  .ct-row{height:75px;padding-top:19px;font-size:17px;line-height:37.4px}
+  .ct-row>span{flex-basis:96px}
+  .ct-row a{text-underline-offset:6px}
+  .copy{width:11px;height:11px;margin-left:6px}
+  .copy i{width:8px;height:8px}
+  .copy i:first-child{left:2px;top:3px}
+}
 
 /* ---------- the notebook ---------- */
 .note{display:flex;flex-direction:column;align-items:center;gap:18px;background:#e8e7e2;padding-top:calc(70px + env(safe-area-inset-top,0px))}
@@ -259,10 +348,7 @@ body.note-open .chrome{background:#fff}
   .me ul{display:none}
   .count{display:none}
   .info h2{font-size:18px}
-  .nav{gap:12px}
-  .row{grid-template-columns:44px minmax(0,1fr);gap:4px 12px}
-  .row .k,.row .r,.row .w{grid-column:2}
-  .about{grid-template-columns:minmax(0,1fr);gap:36px}
+  .nav{gap:11.5px}
   .note{padding-top:calc(64px + env(safe-area-inset-top,0px));gap:12px}
   .book{--w:min(94vw,calc((100vh - 170px) * .66));aspect-ratio:.66;grid-template-columns:1fr;grid-template-rows:7px 1fr}
   .rings i{left:var(--y);top:50%;width:14px;height:56px}
@@ -319,59 +405,55 @@ body.note-open .chrome{background:#fff}
 .note.gal::-webkit-scrollbar{display:none}
 .note.gal .bar{display:none}
 .note.gal .proj{max-width:none;margin:0}
-/* Roboto has no Hangul, so Latin letters use Roboto and Korean falls through to Freesentation / Noto Sans KR */
-.ag{position:relative;font-family:"Roboto","Freesentation","Noto Sans KR",sans-serif;color:#111}
-.ag-intro,.ag-view{position:relative;height:calc(100vh - var(--top));min-height:calc(640 * var(--u));overflow:hidden}
-/* text and credits flow in one column, credits pushed to the bottom; the section grows instead of letting them overlap */
-.ag-intro{display:flex;flex-direction:column;height:auto;min-height:max(calc(100vh - var(--top)),calc(640 * var(--u)));box-sizing:border-box;padding:calc(16 * var(--u)) 0 calc(38 * var(--u)) calc(63 * var(--u))}   /* title higher, credits lower (user's Figma layout, page '클로드') */
-.ag-obj{position:absolute;left:calc(451 * var(--u));top:0;height:calc(1027 * var(--v));width:auto;max-width:none;pointer-events:none}
-.ag-txt,.ag-cred{position:relative;z-index:1;width:calc(513 * var(--u))}
-.ag-cred{margin-top:auto;padding-top:calc(34 * var(--u))}
-.ag h2{margin:0 0 calc(30 * var(--u));font-family:"Instrument Serif",serif;font-weight:400;font-size:max(20px,calc(32 * var(--u)));line-height:1.1;letter-spacing:-.01em}
-.ag h2.logo{margin:calc(-24 * var(--u)) 0 calc(33 * var(--u))}
-.ag h2.logo img{display:block;height:max(36px,calc(59 * var(--u)));width:auto}
-.ag p{margin:0 0 1.36em}
-.ag-txt .ko,.ag-txt .en,.ag-cred{font-size:max(13px,calc(16 * var(--u)));line-height:1.36}
-.ag .en{color:#b9b9b9}
-.ag-txt .ko{margin-bottom:calc(14 * var(--u))}
-.ag-cred .ko,.ag-cred .en{display:grid;grid-template-columns:auto 1fr;column-gap:calc(12 * var(--u))}
-.ag-cred .en>span:nth-child(odd){min-width:calc(145 * var(--u))}
-.ag-cred span:nth-child(odd){white-space:nowrap}
-.ag-cred .en{grid-template-columns:max-content minmax(0,1fr);margin-top:calc(14 * var(--u))}
-.ag-obj-m{display:none}   /* narrow-screen object picture (see the media query) */
-.ag-view{height:auto;min-height:0}   /* each box hugs its photo, so the photos follow one another with no blank gap */
-.ag-view img{display:block;height:auto;width:auto;max-height:calc(100vh - var(--top));max-width:calc(100vw - var(--strip))}
-.ag-view.pair{display:flex;align-items:center}
-.ag-view.pair img{height:auto;width:calc(743 * var(--u));max-width:50%}
-/* hovering a thumbnail shows that photo big on the left */
+/* each note is drawn from its Desktop / Note frame (1920 wide) and its Mobile / Note frame (375 wide) on the Figma page 웹사이트 */
+.ag{position:relative;color:#111}
+.ag-intro{position:relative;height:calc(1019 * var(--u));overflow:hidden}
+.ag-obj{position:absolute;max-width:none;pointer-events:none}
+.ag-obj-m,.ag-cm{display:none}
+.ag-txt{position:absolute;left:calc(63 * var(--u));top:calc(16 * var(--u));z-index:1;font-size:calc(16 * var(--u));line-height:1.3625}
+.ag h2{margin:0 0 calc(29 * var(--u));font-family:"Instrument Serif",serif;font-weight:400;font-size:calc(32 * var(--u));line-height:1.1}
+.ag h2.logo{margin-top:calc(-4 * var(--u))}
+.ag h2.logo img{display:block;height:calc(47 * var(--u));width:auto}
+.ag-bd,.ag-bd>div{display:flex;flex-direction:column;gap:calc(21 * var(--u))}
+.ag p{margin:0}
+.ag .ko{font-family:"Noto Sans KR",sans-serif}
+.ag .en{font-family:"Roboto",sans-serif;color:#b9b9b9}
+.ag-cred{position:absolute;left:calc(63 * var(--u));z-index:1;display:flex;flex-direction:column;gap:calc(14 * var(--u));font-size:calc(16 * var(--u));line-height:1.3625;white-space:nowrap}
+.ag-cred .ko>div{display:flex;gap:calc(3 * var(--u))}
+.ag-cred .en>div{display:grid;grid-template-columns:calc(157 * var(--u)) auto}
+.ag-view img{display:block;height:auto;max-width:none}
+/* hovering a thumbnail shows it big on the left */
 .ag-peek{position:fixed;left:0;top:var(--top);bottom:0;right:var(--strip);z-index:3;background:#fff;opacity:0;pointer-events:none;transition:opacity .16s}
 .ag-peek.on{opacity:1}
 .ag-peek img{display:block;height:100%;width:auto;max-width:100%;object-fit:cover;object-position:left center}
-/* the photos as a column on the right edge, each as tall as it is at 200 wide; the hovered one grows to the left */
-.ag-strip{position:fixed;top:var(--top);right:0;bottom:0;z-index:4;width:calc(270 * var(--u));display:flex;flex-direction:column;align-items:flex-end;
-  gap:calc(11 * var(--u));pointer-events:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+/* the thumbnails as a column on the right edge (as on the Figma frame); the hovered one grows to the left */
+.ag-strip{position:fixed;top:calc(var(--top) + var(--sy) * var(--u));right:0;bottom:0;z-index:4;width:calc(var(--sw) * 1.35 * var(--u));display:flex;flex-direction:column;align-items:flex-end;
+  gap:calc(var(--sg) * var(--u));pointer-events:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .ag-strip::-webkit-scrollbar{display:none}
 .ag-strip button{flex:0 0 auto;height:calc(var(--h) * var(--u));width:var(--strip);padding:0;pointer-events:auto;cursor:zoom-in;
   transition:width .22s cubic-bezier(.3,.8,.25,1),height .22s cubic-bezier(.3,.8,.25,1)}
-.ag-strip button:hover{width:calc(270 * var(--u));height:calc(var(--h) * 1.35 * var(--u))}
+.ag-strip button:hover{width:calc(var(--sw) * 1.35 * var(--u));height:calc(var(--h) * 1.35 * var(--u))}
 .ag-strip img{display:block;width:100%;height:100%;object-fit:cover}
-.ag-strip .th{display:block;width:100%;height:100%;background-repeat:no-repeat}
-.ag-strip button.pair{display:flex}
-.ag-strip button.pair>*{flex:1 1 0;min-width:0}
-@media (max-width:760px){
-  .note.gal{--u:calc(100vw / 760);--strip:64px}
-  .ag-intro{height:auto;min-height:0;padding:20px 20px 24px;margin-right:var(--strip)}
-  .ag-obj{translate:none}
-  .ag-txt,.ag-cred{position:static;width:auto}
-  .ag-cred{margin-top:28px;padding-top:0}
-  .ag-obj{position:static;display:block;height:auto!important;width:auto;max-width:46%;max-height:28vh;margin:24px auto 0}
-  .ag-obj.has-m{display:none}
-  .ag-obj-m{display:block;width:64vw;max-width:none;height:auto;margin:16px 0 0 -20px}   /* portrait object picture, from the left edge */
-  .ag-view{height:auto;margin-right:var(--strip)}
-  .ag-view img{width:100%;height:auto;max-width:none}
-  .ag-strip{width:var(--strip)}
-  .ag-peek{display:none}   /* no hover preview on narrow screens (it covered the page, cropped); the photos are in the scroll, a tap opens one big */
-  .ag-strip button,.ag-strip button:hover{width:var(--strip);height:calc(var(--h) * .32px)}
+@media (max-width:900px){
+  /* Mobile / Note: 1m = 1 px of the 375-wide frame */
+  .note.gal{--m:calc(100vw / 375)}
+  .ag-intro{height:auto;overflow:hidden;padding:calc(var(--ty) * var(--m)) 20px 32px}
+  .ag-obj{display:none}
+  .ag-obj-m{display:block}
+  .ag-txt{position:static;font-size:13px;line-height:17.7px}
+  .ag-bd,.ag-cm{position:relative;z-index:1}   /* the text sits over the object picture, as on the Figma frame */
+  .ag h2{position:absolute;z-index:1;left:20px;top:calc(20 * var(--m));margin:0;font-size:20px;line-height:22px}
+  .ag h2.logo{top:calc(8 * var(--m))}
+  .ag h2.logo img{height:36px}
+  .ag-bd{gap:35px}
+  .ag-bd>div{display:flex;flex-direction:column;gap:17px}
+  .ag .ko{font-family:"Freesentation","Noto Sans KR",sans-serif}
+  .ag br.b{display:none}
+  .ag-cred{display:none}
+  .ag-cm{display:grid;grid-template-columns:117px auto;max-width:255px;margin-top:34px;font-family:"Roboto",sans-serif;font-size:13px;line-height:17.7px;color:#4a4a4a}
+  .ag-cm.one{display:block}
+  .ag-view img{width:100%!important}
+  .ag-strip,.ag-peek{display:none}
 }
 .lb{position:fixed;inset:0;z-index:80;background:rgba(255,255,255,.96);display:grid;place-items:center;padding:4vh 4vw;cursor:zoom-out}
 .lb img{max-width:100%;max-height:92vh;object-fit:contain}
@@ -410,39 +492,55 @@ body.note-open .chrome{background:#fff}
   <section class="info" id="info" aria-live="polite"></section>
 </main>
 
-<section class="sheet" id="sheet-index" hidden aria-label="작업 목록">
-  <h3>(Index) — 07 objects</h3>
-  <div class="list" id="list"></div>
-  <div class="legend"><span>● 대표 작업</span><span>○ 보조 작업</span></div>
+<section class="sheet fg" id="sheet-index" hidden aria-label="작업 목록">
+  <div class="ix">
+    <nav class="filter" id="filter" aria-label="분류">
+      <button data-cat="" aria-pressed="true">All</button>
+      <button data-cat="art">Art Object</button>
+      <button data-cat="ind">Industrial &amp; Furniture Design</button>
+      <button data-cat="cos">Cosmetics</button>
+    </nav>
+    <div class="list" id="list"></div>
+  </div>
   <img class="peek" id="peek" alt="">
 </section>
 
-<section class="sheet" id="sheet-about" hidden aria-label="소개">
-  <h3>(About)</h3>
-  <div class="about">
-    <div>
-      <p class="lead">금속공예에서 공업디자인으로 건너와, 익숙한 것을 살짝 비틀어 귀엽지만 엉뚱한 이야기를 담은, 오래 쥐고 아끼고 싶은 물건을 만드는 정지윤입니다.</p>
-      <p class="short">금속공예에서 공업디자인으로, 익숙한 것을 살짝 비틀어 오래 아끼고 싶은 물건을 만듭니다.</p>
-      <div class="cv">
-        <div><span>Study</span>공업디자인과 (금속공예 전과)</div>
-        <div><span>Skills</span>금속공예, SLA 출력과 도장, 금형 양산, 모델링·렌더링, 제품 촬영</div>
-        <div><span>Exhibition</span><em class="todo">[전시·수상 이력 입력]</em></div>
+<section class="sheet fg" id="sheet-about" hidden aria-label="소개">
+  <div class="ab">
+    <div class="ab-l">
+      <div class="ab-intro">
+        <div class="kr">
+          <h2>브랜드를 이해하고, 형태로 옮기며, 직접 만들어 보는 프로덕트 디자이너</h2>
+          <p>금속공예학과에서 소재와 제작 공정을 익혔고, <br class="b">공업디자인학과에서 Rhino와 Keyshot으로 제품을 설계하고 시각화하는 역량을 키웠습니다. <br class="b">손으로 만드는 작업부터 3D와 그래픽까지, 평면과 입체를 넘나들며 작업합니다.</p>
+          <p>브랜드의 성격이 장식이 아니라 형태와 구조에서 드러나는 디자인을 지향합니다. <br class="b">아이디어는 빠르게 시각화하고, 직접 만들어 보며 검증해 과감하지만 구현할 수 있는 디자인을 만듭니다.</p>
+        </div>
+        <div class="en">
+          <h2>Product designer who reads, shapes and builds brands</h2>
+          <p>I learned materials and making processes in Metal Craft, <br class="b">then product modeling and rendering in Rhino and KeyShot in Industrial Design. <br class="b">From handmade work to 3D and graphics, I move between 2D and 3D.</p>
+          <p>I pursue design where a brand speaks through form and structure, not ornament. <br class="b">I visualize fast and test by making, for designs that are bold yet buildable.</p>
+        </div>
       </div>
+      <div class="ab-info" id="ab-info"></div>
     </div>
-    <div class="kws">
-      <div><b class="kw">손으로 생각하기</b><p>금속공예에서 시작해 SLA 출력과 도장, 금형 양산, 직접 제작과 촬영까지. 형태를 화면 안에서 끝내지 않고 실물로 만들어 보며 정합니다.</p></div>
-      <div><b class="kw">낯설게 귀여운</b><p>POI, 벌레 이어커프, 선사시대 악기까지 같은 결입니다. 익숙한 것을 조금 비틀어, 귀엽지만 어딘가 기묘한 쪽으로 갑니다.</p></div>
-      <div><b class="kw">이야기를 가진 오브제</b><p>과거로 돌아가는 매개체, 돌무더기에서 빼온 돌멩이, 선사시대의 악기. 물건마다 작은 서사를 붙여 형태와 이야기를 같이 만듭니다.</p></div>
+    <div class="ab-r">
+      <div class="kwr"><b>Hands-on</b><div>
+        <p class="kk" style="--w:246;--wm:217">금속공예 베이스, SLA 출력과 도장, <br>금형 양산, 직접 제작과 촬영.<br>실물까지 만든다는 점이 가장 확실한 차별점</p>
+        <p class="ke">Rooted in metal craft: SLA printing, painting,<br>mold production, making and shooting.<br>Making the real thing is my clearest edge.</p></div></div>
+      <div class="kwr"><b>Cute &amp; Odd</b><div>
+        <p class="kk" style="--w:297;--wm:262">POI, 벌레 이어커프, 선사시대 악기, Mutation까지 같은 결. 취향의 핵심</p>
+        <p class="ke">POI, bug ear cuff, prehistoric instrument,<br>Mutation: one grain, the core of my taste.</p></div></div>
+      <div class="kwr"><b>Storied</b><div>
+        <p class="kk" style="--w:379">과거로 돌아가는 매개체, 돌무더기에서 빼온 돌멩이, <br>선사시대 악기처럼 물건마다 작은 서사.<br>형태만이 아니라 서사를 같이 만드는 브랜딩 감각</p>
+        <p class="ke">A portal to the past, a stone from a cairn,<br>a prehistoric instrument: small stories.<br>Branding that shapes story along with form.</p></div></div>
     </div>
   </div>
 </section>
 
-<section class="sheet" id="sheet-contact" hidden aria-label="연락처">
-  <h3>(Contact)</h3>
-  <div class="contact">
-    <div><span>Mail</span><b class="todo">[이메일 주소]</b></div>
-    <div><span>Instagram</span><b class="todo">[@아이디]</b></div>
-    <div><span>Based in</span><b>Seoul</b></div>
+<section class="sheet fg" id="sheet-contact" hidden aria-label="연락처">
+  <div class="ct">
+    <div class="ct-row"><span>Mail</span><b id="mail">jjyun012747@gmail.com</b><button class="copy" id="copy" aria-label="메일 주소 복사"><i></i><i></i></button></div>
+    <div class="ct-row"><span>Instagram</span><a href="https://www.instagram.com/jlyoonj/" target="_blank" rel="noopener">@jlyoonj</a></div>
+    <div class="ct-row"><span>Based in</span><b>Seoul</b></div>
   </div>
 </section>
 
@@ -1515,17 +1613,74 @@ info.addEventListener('click', e => { const b = e.target.closest('[data-note]');
 // ---- index ----
 const list = $('#list'), peek = $('#peek');
 const BY_NO = [...WORKS].sort((a, b) => a.no.localeCompare(b.no));   // numbers count up from the bottom stone
-list.innerHTML = BY_NO.map(w => `<button class="row" data-note="${w.id}" data-peek="${IMG(w.pages[0].imgs.at(-1))}">
-  <span class="n"><i class="${w.tier}"></i>${w.no}</span><span class="t">${w.name}</span><span class="k">${w.team}</span>
-  <span class="r">${w.role}</span><span class="w">${w.keys.map(k => `<span class="kw">${k}</span>`).join('')}</span></button>`).join('');
+// the rows as written on the user's Figma index: name, team, role, filter group (art / ind = industrial & furniture / cos = cosmetics)
+const IX = {
+  bug:  ['Bug Ear Cuff',  'Collaboration', 'Object Design, Fabrication',   'art'],
+  poi:  ['POI',           'Personal',      'Brand · Product Design',       'cos'],
+  '24': ['Semicircles',   'Collaboration', 'Design, Fabrication',          'ind'],
+  ak:   ['AKGI',          'Collaboration', 'Object Design, Fabrication',   'art'],
+  dz:   ['Dolmaengi',     'Personal',      'Object Design, Fabrication',   'art'],
+  auto: ['Automatic',     'Collaboration', 'Object Modeling, Fabrication', 'art'],
+  bp:   ['Balanced Pour', 'Personal',      'Object Design, Fabrication',   'ind'],
+};
+list.innerHTML = BY_NO.map(w => { const [t, k, r, c] = IX[w.id]; return `<button class="row" data-note="${w.id}" data-cat="${c}" data-peek="img/hover-${w.id}.jpg">
+  <span class="n">${w.no}</span><span class="t">${t}</span><span class="tg"><span class="k">${k}</span><span class="r">${r}</span></span></button>`; }).join('');
 list.addEventListener('click', e => { const r = e.target.closest('.row'); if (r) openNote(r.dataset.note); });
+$('#filter').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('#filter').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  [...list.children].forEach(r => { r.hidden = !!b.dataset.cat && r.dataset.cat !== b.dataset.cat; });
+  scan();
+});
+// About: the info table (Korean column, English column at 55%)
+const AB_ACT = [
+  ['SK 이노베이션 디자인 공모전 동상 수상', 'SK Innovation Design Contest, Bronze', '2023. 07.'],
+  ['국민대학교 공업디자인학과 주제전<br>[NOAH PROJECT] 그래픽 디자이너', 'Kookmin ID Theme Exhibition<br>[NOAH PROJECT] Graphic Designer', '2025. 10.'],
+  ['가구 전시 [24H HOURS] 기획 디자이너', 'Furniture Show [24H HOURS], Planner', '2025. 10.'],
+  ['핀업 컨셉 디자인 어워드 입선 수상', 'PIN UP Concept Design Award, Selected', '2026. 02'],
+  ['[Automatic: the girl in the veivet motel] <br>촬영 소품 제작', '[Automatic: the girl in the veivet motel]<br>Shoot Props', '2026. 03.'],
+  ['인디 밴드 [dizzymunzi] 금속 키링 굿즈 제작', 'Metal Keyrings for Band [dizzymunzi]', '2026. 05.'],
+];
+const AB_EDU = [['국민대학교 금속공예학과', 'Kookmin Univ. Metal Craft', '2023. 03 ~ 2024. 12'], ['국민대학교 공업디자인학과', 'Kookmin Univ. Industrial Design', '2025. 03 ~']];
+const abItems = (rows, i) => rows.map(r => `<div class="it"><span>${r[i]}</span>${r[2] ? `<small>${r[2]}</small>` : ''}</div>`).join('');
+const abMe = name => `<div class="it nm"><span>${name}</span><i></i><span class="p">2003. 01. 27.</span></div><div class="it cn"><span class="p">+82 10 8925 8420</span><span class="p">jjyun0127@kookmin.ac.kr</span></div>`;
+const abRow = (label, kr, en) => `<div class="ab-row"><b>${label}</b><div class="cells"><div class="c kr">${kr}</div><div class="c en">${en}</div></div></div>`;
+const SKILLS = '<div class="it"><span class="p">Photoshop, illustrator, <br>Figma, Rhino, Keyshot</span></div>';
+$('#ab-info').innerHTML = abRow('About', abMe('정지윤'), abMe('Jiyun Jung'))
+  + abRow('Education', abItems(AB_EDU, 0), abItems(AB_EDU, 1))
+  + abRow('Skills', SKILLS, SKILLS)
+  + abRow('activities', abItems(AB_ACT, 0), abItems(AB_ACT, 1));
+// Contact: the little two-square button copies the mail address
+$('#copy').onclick = () => { const b = $('#copy');
+  (navigator.clipboard ? navigator.clipboard.writeText($('#mail').textContent) : Promise.reject()).catch(() => {}).finally(() => { b.classList.add('done'); setTimeout(() => b.classList.remove('done'), 900); }); };
 list.addEventListener('pointermove', e => {
   const r = e.target.closest('.row');
   if (!r || e.pointerType !== 'mouse') { peek.classList.remove('on'); return; }
   if (peek.getAttribute('src') !== r.dataset.peek) peek.src = r.dataset.peek;
-  peek.style.left = Math.min(e.clientX + 24, innerWidth - 240) + 'px'; peek.style.top = (e.clientY - 80) + 'px'; peek.classList.add('on');
+  peek.classList.remove('fixed');
+  peek.style.left = Math.min(e.clientX + 24, innerWidth - 224) + 'px'; peek.style.top = (e.clientY - 80) + 'px'; peek.classList.add('on');
 });
-list.addEventListener('pointerleave', () => peek.classList.remove('on'));
+list.addEventListener('pointerleave', () => { if (!list.classList.contains('scan')) peek.classList.remove('on'); });
+// touch screens: while scrolling the index, the row at 45% of the screen height is the "hovered" one
+const NO_HOVER = matchMedia('(hover: none)'), sheetIndex = $('#sheet-index');
+function scan(){
+  const rows = [...list.children].filter(r => !r.hidden);
+  if (!NO_HOVER.matches || sheetIndex.hidden || !rows.length) { list.classList.remove('scan'); rows.forEach(r => r.classList.remove('act')); return; }
+  // the probe line sits at 45% of the screen, but slides from the first row (top of the scroll) to the last (end of the scroll) so every row can be reached
+  const max = sheetIndex.scrollHeight - sheetIndex.clientHeight, cy = r => { const b = r.getBoundingClientRect(); return (b.top + b.bottom) / 2; };
+  const first = cy(rows[0]), last = cy(rows.at(-1)), base = first + sheetIndex.scrollTop, span = last - first;
+  let mid = innerHeight * .45;
+  if (max > 4) { const pr = sheetIndex.scrollTop / max; mid = base + pr * span - sheetIndex.scrollTop; }
+  let best = rows[0], bd = Infinity;
+  for (const r of rows) { const d = Math.abs(cy(r) - mid); if (d < bd) { bd = d; best = r; } }
+  rows.forEach(r => r.classList.toggle('act', r === best));
+  list.classList.add('scan');
+  if (peek.getAttribute('src') !== best.dataset.peek) peek.src = best.dataset.peek;
+  peek.style.left = peek.style.top = '';
+  peek.classList.add('fixed', 'on');
+}
+sheetIndex.addEventListener('scroll', scan, {passive:true});
+addEventListener('resize', scan);
 
 // ---- project page: photos scattered on white, each pinned with a black dot and number ----
 $('#tabs').innerHTML = BY_NO.map(w => `<button data-tab="${w.id}">${w.no}</button>`).join('');
@@ -1541,36 +1696,90 @@ const SCAT = [
   {w:64, j:'center', y:-30, pin:'l'},
   {w:74, j:'start',  y:70,  pin:'r'},
 ];
-// a note laid out like its Figma page: intro (text + object) and a big photo, with the photos as a column on the right;
-// hovering a thumbnail grows it and shows that photo big on the left
-// the object picture on every note: a bit bigger and closer to the text than its Figma slide (user's Figma layout)
-const OBJ_GROW = 1.085, OBJ_DX = 42, OBJ_DY = -46;   // scale, then move right (u) and up (v)
-const objStyle = ([l, t, h]) => `left:calc(${l + OBJ_DX} * var(--u));top:calc(${t + OBJ_DY} * var(--v));height:calc(${Math.round(h * OBJ_GROW)} * var(--v))`;
-// a strip thumbnail; with a crop box it shows only that part of the photo (background sized and placed to it)
-const thumb = (n, c) => !c ? `<img src="${IMG(n)}" alt="">` : `<span class="th" style="background-image:url('${IMG(n)}');background-size:${(100 / (c[2] - c[0])).toFixed(2)}% auto;background-position:${c[2] - c[0] < 1 ? (c[0] / (1 - (c[2] - c[0])) * 100).toFixed(2) : 0}% ${c[3] - c[1] < 1 ? (c[1] / (1 - (c[3] - c[1])) * 100).toFixed(2) : 0}%"></span>`;
+// each note as drawn on the Figma page 웹사이트: "Desktop / Note — …" (1920 wide) and "Mobile / Note — …" (375 wide).
+// boxes are [left, top, width, height] in Figma px, with top measured from under the 61px top bar.
+// pictures were exported from those frames: img/n-<id>-o (object), -t<i> (thumbnails), -g<i> (photos down the page)
+const NOTE = {
+  bug: {title:'Bug Ear Cuff',
+    body:['벌레를 컨셉으로 한 이어커프입니다.', 'Ear cuffs based on the concept of a bug.'],
+    cred:[[['이재희','아트디렉터'],['정지윤','오브제 디자인, 제작']], [['Lee Jae-hee','Art Direction'],['Jung Ji-yoon','Object Design & Making']]], credTop:880,
+    credM:[['Lee Jae-hee','Art Direction'],['Jung Ji-yoon','Object Design & Making']],
+    obj:[811,245,547,478], objM:[-30,-92,435,528,'n-bug-om.webp'], ty:368,
+    strip:{y:0, w:200, gap:11, h:[243,355,355]}, gal:[573,573]},
+  poi: {title:'POI', logo:'img/n-poi-logo.png',
+    body:['POI는 펀칭과 다이컷에서 영감을 받은 코스메틱 브랜드입니다.',
+      '알록달록한 컬러와 둥근 펀칭, 자유로운 형태의 다이컷을 활용해 잘려 나간 틈 사이로 컬러가 드\n러나는 모습을 표현합니다.\n이를 통해 귀엽지만 어딘가 기묘하고, 익숙하지만 조금은 엉뚱한 POI만의 컬러 코스메틱을 완\n성합니다.',
+      'POI is a cosmetics brand inspired by punching and die-cutting.',
+      'Colourful hues, round punched holes and free-form die-cuts reveal\ncolour through the gaps left behind.\nThe result is POI’s own colour cosmetics — cute yet a little uncanny,\nfamiliar yet slightly offbeat.'],
+    cred:[[['개인 프로젝트']], [['Personal project']]], credTop:923, credM:'Personal project',
+    obj:[531,-57,1080,1080], objM:[29,14,326,326], ty:368,
+    strip:null, gal:[1504,1503,1504,1068]},
+  '24': {title:'Semicircles',
+    body:['책장은 책을 보관하는 가구지만, 사용자는 책과 오브제를 함께 배치하며 취향을 드러냅니다.',
+      '우리는 책을 꽂아두는 행위 자체를 전시로 바라봤습니다. 이를 반영해 책과 오브제가 하나의 전\n시처럼 보이는 반원 형태의 책장을 디자인했으며, 용접 자국을 그대로 드러내 제작 과정의 흔적\n을 디자인 요소로 활용했습니다.',
+      'A bookshelf is furniture for storing books, yet people reveal their taste\nby arranging books and objects together.',
+      'We saw the act of shelving books as an exhibition in itself. Reflecting\nthis, we designed a bookshelf of half-round forms where books and\nobjects read as a single display, leaving the weld marks exposed so the\ntraces of making become part of the design.'],
+    cred:[[['김지온','디자인, 제작'],['정지윤','디자인, 제작']], [['Two-person project','Making, Branding']]], credTop:890,
+    credM:[['kim ji-on','Design, Making'],['Jung ji-yoon','Design, Making']],
+    obj:[749,130,808,734], objM:[23,42,309,281], ty:438,
+    strip:{y:0, w:290, gap:0, h:[193,187,163]}, gal:[1504,1504,1504]},
+  ak: {title:'AKGI',
+    body:['선사시대의 악기를 컨셉으로 한 작업물입니다.', 'A concept piece imagining a musical instrument from prehistoric times.'],
+    cred:[[['서한강','아트디렉터'],['백성현','포토그래퍼, 촬영감독'],['정지윤','오브젝트 디자인, 제작']], [['Seo Han-gang','Art Direction'],['Baek Seong-hyeon','Photography, Cinematography'],['Jung Ji-yoon','Object Design & Making']]], credTop:836,
+    credM:[['Seo Han-gang','Art Direction'],['Baek Seong-hyeon','Photography, Cinematography'],['Jung Ji-yoon','Object Design & Making']],
+    obj:[762,0,767,825], objM:[29,-9,361,388], ty:394,
+    strip:{y:123, w:200, gap:0, h:[83]}, gal:[1504,1394]},
+  dz: {title:'Dolmaengi',
+    body:['밴드 디지먼지를 위한 키링 굿즈입니다.',
+      '디지먼지의 돌무더기에서 마음에 드는 돌멩이 하나를 쏙 빼왔습니다.\n주머니에 넣어 오래오래 아껴주세요.',
+      'Keyring merch for the band Dizzymunzzy.',
+      'We picked one favourite pebble out of Dizzymunzzy’s pile of stones.\nKeep it in your pocket and cherish it for a long time.'],
+    cred:[[['개인 프로젝트']], [['Personal project']]], credTop:923, credM:'Personal project',
+    obj:[783,-61,698,1024], objM:[57,31,243,356], ty:399,
+    strip:{y:0, w:200, gap:0, h:[145,145,145]}, gal:[1394,1394,1394]},
+  auto: {title:'Automatic',
+    body:['과거를 향한 노스텔지어를 품은 소녀입니다.\n과거로 돌아가기 위한 매개체인 이어커프와 반지를 제작했습니다.',
+      '프랙탈 구조가 반복되는 조형을 통해 비현실적이고 신비로운 이미지의 형태를 하이 클리어\nSLA 레진으로 출력한 후 무광 마감하여 소재의 깊이감과 신비로운 분위기를 강조했으며, 스프\n레이 도장 후 비즈 장식을 더한 버전도 함께 제작했습니다.',
+      'A girl filled with nostalgia for the past.\nEarcuffs and rings were created as objects that serve as portals,\nallowing her to travel back in time.',
+      'The sculptural forms, featuring repeating fractal structures, were 3D-\nprinted using high-clear SLA resin to create an ethereal and mysterious\naesthetic. A matte finish was applied to emphasize the depth of the\nmaterial and enhance its enigmatic atmosphere. An alternative version\nwas also produced, featuring spray painting and additional bead\nembellishments.'],
+    cred:[[['송명근','아트 디렉터, 그래픽 디자이너, 포토그래퍼'],['함수빈','필름 메이킹'],['정지윤','아트 오브제 모델링, 메이킹'],['이소정','모델, 스타일링']],
+          [['Song Myeong-geun','Art Direction, Graphic Design, Photography'],['Ham Su-bin','Filmmaking'],['Jung Ji-yoon','Art Object Modeling & Making'],['Lee So-jeong','Model, Styling']]], credTop:793,
+    credM:[['Song Myeong-geun','Art Direction, Graphic Design, Photography'],['Ham Su-bin','Filmmaking'],['Jung Ji-yoon','Art Object Modeling & Making'],['Lee So-jeong','Model, Styling']],
+    obj:[493,-46,1437,1105], objM:[-42,31,478,368], ty:399,
+    strip:{y:0, w:200, gap:11, h:[133,109,133,250,297,248]}, gal:[1504,1504,1504,852,852,852]},
+  bp: {title:'Balanced Pour',
+    body:['기존 소스 서버는 손잡이가 후면에 위치해 무게중심이 뒤로 치우쳐 한 손으로 사용하기 어렵습니\n다.',
+      'Balanced Pour는 힘점을 상부 중심으로 이동시켜 적은 힘으로도 안정적인 푸어링이 가능하\n도록 설계했으며, 엄지손가락이 자연스럽게 안착되는 손잡이 곡면으로 그립감을 향상시켰습니\n다.',
+      'Conventional sauce servers have the handle at the back, which shifts\nthe centre of gravity backwards and makes them hard to use with one\nhand.',
+      'Balanced Pour moves the point of force to the upper centre so it pours\nsteadily with little effort, and the curved handle lets the thumb rest\nnaturally for a better grip.'],
+    cred:[[['개인 프로젝트']], [['Personal project']]], credTop:923, credM:'Personal project',
+    obj:[873,7,682,838], objM:[42,61,257,317], ty:405,
+    strip:{y:0, w:200, gap:11, h:[172,136,248,113]}, gal:[1394,1068,1068,1502,1504]},
+};
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+// a line break from the Figma text: after a full stop it is a real break; otherwise it only fits the desktop width, so phones drop it
+const lines = (s, en) => esc(s).replace(/(.)\n/g, (m, c) => c === '.' ? c + '<br>' : c + (en && c !== '-' ? ' ' : '') + '<br class="b">');
+const HANGUL = /[가-힣]/;
+const fu = n => `calc(${n} * var(--u))`, fm = n => `calc(${n} * var(--m))`;
 function renderGallery(w){
+  const d = NOTE[w.id], s = d.strip, ko = d.body.filter(t => HANGUL.test(t)), en = d.body.filter(t => !HANGUL.test(t));
+  const [ox, oy, ow, oh] = d.obj, [mx, my, mw, mh, msrc] = d.objM;
+  const credRow = r => `<div>${r.map(t => `<span>${esc(t)}</span>`).join('')}</div>`;
   proj.innerHTML = `
-    <div class="ag">
+    <div class="ag" style="--strip:${fu(s ? s.w : 0)};${s ? `--sw:${s.w};--sg:${s.gap};--sy:${s.y}` : ''};--ty:${d.ty}">
       <section class="ag-intro">
-        <div class="ag-txt"><h2${w.logo ? ' class="logo"' : ''}>${w.logo ? `<img src="${IMG(w.logo)}" alt="${w.name}">` : w.name}</h2>
-          <div class="ko">${w.ko.map(t => `<p>${t}</p>`).join('')}</div>
-          <div class="en">${w.en.map(t => `<p>${t}</p>`).join('')}</div></div>
-        <div class="ag-cred">
-          <div class="ko">${w.credits.map(c => `<span>${c[0]}</span><span>${c[1]}</span>`).join('')}</div>
-          <div class="en">${w.credits.map(c => `<span>${c[2]}</span><span>${c[3]}</span>`).join('')}</div></div>
-        <img class="ag-obj${w.mobObj ? ' has-m' : ''}" src="${IMG(w.object)}" alt="${w.name} 오브제" style="${objStyle(w.objBox || [451, 0, 1027])}">
-        ${w.mobObj ? `<img class="ag-obj-m" src="${IMG(w.mobObj)}" alt="${w.name} 오브제">` : ''}
+        <img class="ag-obj" src="${A(`img/n-${w.id}-o.webp`)}" alt="${d.title} 오브제" style="left:${fu(ox)};top:${fu(oy)};width:${fu(ow)};height:${fu(oh)}">
+        <img class="ag-obj-m ag-obj" src="${A(`img/${msrc || `n-${w.id}-o.webp`}`)}" alt="" style="left:${fm(mx)};top:${fm(my)};width:${fm(mw)};height:${fm(mh)}">
+        <div class="ag-txt"><h2${d.logo ? ' class="logo"' : ''}>${d.logo ? `<img src="${A(d.logo)}" alt="${d.title}">` : d.title}</h2>
+          <div class="ag-bd"><div>${ko.map(t => `<p class="ko">${lines(t)}</p>`).join('')}</div><div>${en.map(t => `<p class="en">${lines(t, true)}</p>`).join('')}</div></div>
+          ${typeof d.credM === 'string' ? `<div class="ag-cm one">${d.credM}</div>` : `<div class="ag-cm">${d.credM.map(r => r.map(t => `<span>${esc(t)}</span>`).join('')).join('')}</div>`}</div>
+        <div class="ag-cred" style="top:${fu(d.credTop)}"><div class="ko">${d.cred[0].map(credRow).join('')}</div><div class="en">${d.cred[1].map(credRow).join('')}</div></div>
       </section>
-      ${[w.cover, ...w.gallery.map(([n]) => n).filter(n => n !== w.cover && n !== w.object)]   // scrolling down shows every photo, cover first (not the object render again)
-        .reduce((rows, n) => { const p = (w.pairs || []).find(p => p[1] === n);   // a pair's second photo joins the first one's row
-          if (p && rows.some(r => r.includes(p[0]))) rows.find(r => r.includes(p[0])).push(n); else rows.push([n]); return rows; }, [])
-        .map(r => `<section class="ag-view${r.length > 1 ? ' pair' : ''}">${r.map(n => `<img src="${IMG(n)}" alt="${w.name}">`).join('')}</section>`).join('')}
-      <div class="ag-peek" aria-hidden="true"><img alt=""></div>
-      <nav class="ag-strip" aria-label="사진">${w.gallery.filter(([n]) => !(w.pairs || []).some(p => p[1] === n)).map((ge, i) => {
-        const [n, h] = ge, p = (w.pairs || []).find(p => p[0] === n), parts = p ? p.map(m => w.gallery.find(g => g[0] === m)) : [ge];
-        return `<button style="--h:${h}"${p ? ' class="pair"' : ''} data-big="${IMG(n)}" aria-label="사진 ${i + 1}">${parts.map(([m, , k, t]) => thumb(t || m, k)).join('')}</button>`; }).join('')}</nav>
+      ${d.gal.map((gw, i) => `<section class="ag-view"><img src="${A(`img/n-${w.id}-g${i + 1}.jpg`)}" alt="${d.title}" style="width:${fu(gw)}" loading="${i ? 'lazy' : 'eager'}"></section>`).join('')}
+      ${s ? `<div class="ag-peek" aria-hidden="true"><img alt=""></div>
+      <nav class="ag-strip" aria-label="사진">${s.h.map((h, i) => `<button style="--h:${h}" data-big="${A(`img/n-${w.id}-t${i + 1}.jpg`)}" aria-label="사진 ${i + 1}"><img src="${A(`img/n-${w.id}-t${i + 1}.jpg`)}" alt=""></button>`).join('')}</nav>` : ''}
     </div>`;
-  const peek = proj.querySelector('.ag-peek'), pim = peek.querySelector('img');
+  const peek = proj.querySelector('.ag-peek'), pim = peek && peek.querySelector('img');
   proj.querySelectorAll('.ag-strip button').forEach(b => {
     b.onpointerenter = () => { pim.src = b.dataset.big; peek.classList.add('on'); };
     b.onpointerleave = () => peek.classList.remove('on');
@@ -1578,7 +1787,7 @@ function renderGallery(w){
   });
 }
 function render(){
-  const gal = !!nw.gallery;
+  const gal = !!NOTE[nw.id];
   $('#sheet-note').classList.toggle('gal', gal);
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === nw.id));
   if (gal){ renderGallery(nw); $('#sheet-note').scrollTop = 0; return; }
@@ -1626,6 +1835,7 @@ function route(){
   document.body.classList.toggle('sheet-open', !!open);
   document.body.classList.toggle('note-open', open === 'note');
   peek.classList.remove('on');
+  scan();
 }
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
   location.hash = location.hash.slice(1) === b.dataset.go ? '' : b.dataset.go;
