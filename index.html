@@ -201,6 +201,8 @@ body.note-open .chrome{background:#fff}
 .ab-row .it.nm i{width:0;height:calc(11 * var(--u));border-left:1px solid #000}
 .ab-row .it.cn{gap:calc(2 * var(--u))}
 .ab-r{margin-left:calc(382 * var(--u));flex:0 0 calc(502 * var(--u));display:flex;flex-direction:column;gap:calc(61 * var(--u))}
+/* desktop: the three keywords stay where they are while the left column scrolls */
+.ab-r{position:sticky;top:calc(94 * var(--u))}
 .kwr{display:flex;align-items:flex-start}
 .kwr>b{flex:0 0 calc(123 * var(--u));font-family:"Instrument Serif",serif;font-weight:400;font-size:calc(26 * var(--u));line-height:1.6;letter-spacing:-.005em}
 .kwr>div{margin-top:calc(10 * var(--u));display:flex;flex-direction:column;gap:calc(27 * var(--u))}
@@ -252,7 +254,7 @@ body.note-open .chrome{background:#fff}
   .ab-row .it small{font-size:11.7px}
   .ab-row .it.nm{gap:7px}
   .ab-row .it.nm i{height:9px}
-  .ab-r{margin:56px 0 0;gap:32px}
+  .ab-r{position:static;margin:56px 0 0;gap:32px}
   .kwr{flex-direction:column;gap:10px}
   .kwr>b{flex:none;font-size:20px;line-height:1.3}
   .kwr>div{margin:0;gap:10px}
