@@ -1843,6 +1843,34 @@ document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
   location.hash = location.hash.slice(1) === b.dataset.go ? '' : b.dataset.go;
 });
 addEventListener('hashchange', route);
+// ---- swipe from left to right = back (touch screens) ----
+// the pages visited inside the site, so "back" never leaves the site when it was opened straight on a page
+const TRAIL = [location.hash];
+addEventListener('hashchange', () => { if (TRAIL.at(-2) === location.hash) TRAIL.pop(); else TRAIL.push(location.hash); });
+const SWIPE_MIN = 70, SWIPE_FOLLOW = .35;   // px the finger must travel; how much the page follows the finger
+function goBack(){
+  if (!lb.hidden) { lb.hidden = true; return; }
+  if (TRAIL.length > 1) history.back();
+  else if (location.hash) location.hash = location.hash.startsWith('#note-') ? 'index' : '';
+}
+let sw = null;
+addEventListener('touchstart', e => {
+  const t = e.touches[0], sheet = document.querySelector('.sheet:not([hidden])');
+  sw = e.touches.length === 1 && (sheet || !lb.hidden) ? {x: t.clientX, y: t.clientY, el: sheet, dir: 0} : null;
+}, {passive: true});
+addEventListener('touchmove', e => {
+  if (!sw) return;
+  const t = e.touches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y;
+  if (!sw.dir && Math.hypot(dx, dy) > 10) sw.dir = Math.abs(dx) > Math.abs(dy) * 1.5 && dx > 0 ? 1 : -1;   // decide once: sideways to the right, or not
+  if (sw.dir === 1 && sw.el) { sw.el.style.transition = 'none'; sw.el.style.transform = `translateX(${Math.max(0, dx) * SWIPE_FOLLOW}px)`; }
+}, {passive: true});
+addEventListener('touchend', e => {
+  if (!sw) return;
+  const s = sw, dx = e.changedTouches[0].clientX - s.x; sw = null;
+  if (s.el) { s.el.style.transition = 'transform .25s cubic-bezier(.2,.8,.2,1)'; s.el.style.transform = ''; }
+  if (s.dir === 1 && dx > SWIPE_MIN) goBack();
+});
+addEventListener('touchcancel', () => { if (sw && sw.el) sw.el.style.transform = ''; sw = null; });
 addEventListener('keydown', e => {
   if (e.key === 'Escape' && location.hash) location.hash = '';
   if (e.key === 'Escape') lb.hidden = true;
