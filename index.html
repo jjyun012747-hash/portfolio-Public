@@ -450,6 +450,20 @@ body.note-open .chrome{background:#fff}
   transition:width .22s cubic-bezier(.3,.8,.25,1),height .22s cubic-bezier(.3,.8,.25,1)}
 .ag-strip button:hover{width:calc(var(--sw) * 1.35 * var(--u));height:calc(var(--h) * 1.35 * var(--u))}
 .ag-strip img{display:block;width:100%;height:100%;object-fit:cover}
+/* MacBook (16:10 screens): the first screen follows the "MacBook / Note" frames (1386 × 901), 1k = 1 px of that frame; the gallery below stays as on desktop */
+html.mac .note.gal{--k:calc(100vw / 1386)}
+html.mac .ag-intro{height:calc(840 * var(--k))}
+html.mac .ag-obj:not(.ag-obj-m){left:calc(var(--kx) * var(--k))!important;top:calc(var(--ky) * var(--k))!important;width:calc(var(--kow) * var(--k))!important;height:calc(var(--koh) * var(--k))!important;object-fit:cover}
+html.mac .ag-txt{left:calc(45 * var(--k));top:calc(16 * var(--k));width:calc(var(--kw) * var(--k));font-size:calc(16 * var(--k))}
+html.mac .ag h2{margin-bottom:calc(29 * var(--k));font-size:calc(32 * var(--k))}
+html.mac .ag h2.logo{margin-top:calc(-4 * var(--k))}
+html.mac .ag h2.logo img{height:calc(47 * var(--k))}
+html.mac .ag-bd,html.mac .ag-bd>div{gap:calc(21 * var(--k))}
+html.mac .ag br.b{display:none}   /* line breaks that only fit the desktop width */
+html.mac .ag-cred{left:calc(45 * var(--k));top:calc(var(--kc) * var(--k))!important;gap:calc(14 * var(--k));font-size:calc(16 * var(--k))}
+html.mac .ag-cred .ko>div{gap:calc(3 * var(--k))}
+html.mac .ag-cred .en>div{grid-template-columns:calc(157 * var(--k)) auto}
+html.mac .ag.k-nostrip .ag-strip,html.mac .ag.k-nostrip .ag-peek{display:none}
 @media (max-width:900px){
   /* Mobile / Note: 1m = 1 px of the 375-wide frame */
   .note.gal{--m:calc(100vw / 375)}
@@ -1732,6 +1746,7 @@ const NOTE = {
     body:['벌레를 컨셉으로 한 이어커프입니다.', 'Ear cuffs based on the concept of a bug.'],
     cred:[[['이재희','아트디렉터'],['정지윤','오브제 디자인, 제작']], [['Lee Jae-hee','Art Direction'],['Jung Ji-yoon','Object Design & Making']]], credTop:765,
     credM:[['Lee Jae-hee','Art Direction'],['Jung Ji-yoon','Object Design & Making']],
+    mac:{obj:[409,129,678,592], w:208, cred:765},
     obj:[696,81,698,609], objM:[-30,-92,435,528,'n-bug-om.webp'], ty:368,
     strip:{y:0, w:200, gap:11, h:[243,355,355]}, gal:[573,573]},
   poi: {title:'POI', logo:'img/n-poi-logo.png',
@@ -1740,6 +1755,7 @@ const NOTE = {
       'POI is a cosmetics brand inspired by punching and die-cutting.',
       'Colourful hues, round punched holes and free-form die-cuts reveal\ncolour through the gaps left behind.\nThe result is POI’s own colour cosmetics — cute yet a little uncanny,\nfamiliar yet slightly offbeat.'],
     cred:[[['개인 프로젝트']], [['Personal project']]], credTop:787, credM:'Personal project',
+    mac:{obj:[531,39,686,686], w:446, cred:787},
     obj:[642,-50,859,859], objM:[29,14,326,326], ty:368,
     strip:null, gal:[1504,1503,1504,1068]},
   '24': {title:'Semicircles',
@@ -1749,12 +1765,14 @@ const NOTE = {
       'We saw the act of shelving books as an exhibition in itself. Reflecting\nthis, we designed a bookshelf of half-round forms where books and\nobjects read as a single display, leaving the weld marks exposed so the\ntraces of making become part of the design.'],
     cred:[[['김지온','디자인, 제작'],['정지윤','디자인, 제작']], [['Two-person project','Making, Branding']]], credTop:729,
     credM:[['kim ji-on','Design, Making'],['Jung ji-yoon','Design, Making']],
+    mac:{obj:[493,85,697,633], w:446, cred:729},
     obj:[749,75,808,734], objM:[23,42,309,281], ty:438,
     strip:{y:0, w:200, gap:0, h:[133,129,113]}, gal:[1504,1504,1504]},
   ak: {title:'AKGI',
     body:['선사시대의 악기를 컨셉으로 한 작업물입니다.', 'A concept piece imagining a musical instrument from prehistoric times.'],
     cred:[[['서한강','아트디렉터'],['백성현','포토그래퍼, 촬영감독'],['정지윤','오브젝트 디자인, 제작']], [['Seo Han-gang','Art Direction'],['Baek Seong-hyeon','Photography, Cinematography'],['Jung Ji-yoon','Object Design & Making']]], credTop:743,
     credM:[['Seo Han-gang','Art Direction'],['Baek Seong-hyeon','Photography, Cinematography'],['Jung Ji-yoon','Object Design & Making']],
+    mac:{obj:[367,-43,819,860], w:367, cred:743},
     obj:[736,-50,818,859], objM:[29,-9,361,388,'n-ak-om.webp'], ty:394,
     strip:{y:0, w:200, gap:0, h:[83]}, gal:[1504,1394]},
   dz: {title:'Dolmaengi',
@@ -1763,6 +1781,7 @@ const NOTE = {
       'Keyring merch for the band Dizzymunzzy.',
       'We picked one favourite pebble out of Dizzymunzzy’s pile of stones.\nKeep it in your pocket and cherish it for a long time.'],
     cred:[[['개인 프로젝트']], [['Personal project']]], credTop:787, credM:'Personal project',
+    mac:{obj:[630,16,475,697], w:347, cred:787},
     obj:[921,-61,593,870], objM:[57,31,243,356], ty:399,
     strip:{y:0, w:200, gap:0, h:[145,145,145]}, gal:[1394,1394,1394]},
   auto: {title:'Automatic',
@@ -1773,6 +1792,7 @@ const NOTE = {
     cred:[[['송명근','아트 디렉터, 그래픽 디자이너, 포토그래퍼'],['함수빈','필름 메이킹'],['정지윤','아트 오브제 모델링, 메이킹'],['이소정','모델, 스타일링']],
           [['Song Myeong-geun','Art Direction, Graphic Design, Photography'],['Ham Su-bin','Filmmaking'],['Jung Ji-yoon','Art Object Modeling & Making'],['Lee So-jeong','Model, Styling']]], credTop:721,
     credM:[['Song Myeong-geun','Art Direction, Graphic Design, Photography'],['Ham Su-bin','Filmmaking'],['Jung Ji-yoon','Art Object Modeling & Making'],['Lee So-jeong','Model, Styling']],
+    mac:{obj:[414,28,929,715], w:446, cred:721, strip:false},
     obj:[574,-62,1263,972], objM:[-42,20,478,368], ty:399,
     strip:{y:0, w:200, gap:11, h:[133,109,133,250,297,248]}, gal:[1504,1504,1504,852,852,852]},
   bp: {title:'Balanced Pour',
@@ -1781,9 +1801,14 @@ const NOTE = {
       'Conventional sauce servers have the handle at the back, which shifts\nthe centre of gravity backwards and makes them hard to use with one\nhand.',
       'Balanced Pour moves the point of force to the upper centre so it pours\nsteadily with little effort, and the curved handle lets the thumb rest\nnaturally for a better grip.'],
     cred:[[['개인 프로젝트']], [['Personal project']]], credTop:787, credM:'Personal project',
+    mac:{obj:[556,81,625,688], w:449, cred:787},
     obj:[829,-50,698,859], objM:[42,61,257,317,'n-bp-om.webp'], ty:405,
     strip:{y:0, w:200, gap:11, h:[172,136,248,113]}, gal:[1505,1068,1068,1502,1504]},
 };
+// MacBook mode: a 16:10-ish screen (MacBook) gets the MacBook frames, a 16:9 monitor the desktop frames
+const MAC_RATIO = 1.7;   // screens narrower than this (width / height) count as MacBook
+const setMac = () => document.documentElement.classList.toggle('mac', innerWidth > 900 && screen.width / screen.height < MAC_RATIO);
+setMac(); addEventListener('resize', setMac);
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 // a line break from the Figma text: after a full stop it is a real break; otherwise it only fits the desktop width, so phones drop it
 const lines = (s, en) => esc(s).replace(/(.)\n/g, (m, c) => c === '.' ? c + '<br>' : c + (en && c !== '-' ? ' ' : '') + '<br class="b">');
@@ -1794,7 +1819,7 @@ function renderGallery(w){
   const [ox, oy, ow, oh] = d.obj, [mx, my, mw, mh, msrc] = d.objM;
   const credRow = r => `<div>${r.map(t => `<span>${esc(t)}</span>`).join('')}</div>`;
   proj.innerHTML = `
-    <div class="ag" style="--strip:${fu(s ? s.w : 0)};${s ? `--sw:${s.w};--sg:${s.gap};--sy:${s.y}` : ''};--ty:${d.ty}">
+    <div class="ag${d.mac.strip === false ? ' k-nostrip' : ''}" style="--strip:${fu(s ? s.w : 0)};${s ? `--sw:${s.w};--sg:${s.gap};--sy:${s.y}` : ''};--ty:${d.ty};--kw:${d.mac.w};--kc:${d.mac.cred};--kx:${d.mac.obj[0]};--ky:${d.mac.obj[1]};--kow:${d.mac.obj[2]};--koh:${d.mac.obj[3]}">
       <section class="ag-intro">
         <img class="ag-obj" src="${A(`img/n-${w.id}-o.webp`)}" alt="${d.title} 오브제" style="left:${fu(ox)};top:${fu(oy)};width:${fu(ow)};height:${fu(oh)}">
         <img class="ag-obj-m ag-obj" src="${A(`img/${msrc || `n-${w.id}-o.webp`}`)}" alt="" style="left:${fm(mx)};top:${fm(my)};width:${fm(mw)};height:${fm(mh)}">
