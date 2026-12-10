@@ -423,7 +423,7 @@ body.note-open .chrome{background:#fff}
 .note.gal .proj{max-width:none;margin:0}
 /* each note is drawn from its Desktop / Note frame (1920 wide) and its Mobile / Note frame (375 wide) on the Figma page 웹사이트 */
 .ag{position:relative;color:#111}
-.ag-intro{position:relative;height:calc(840 * var(--u));overflow:hidden}
+.ag-intro{position:relative;height:max(calc(840 * var(--u)),calc(100vh - var(--top) + 2px));overflow:hidden}   /* at least one full window, so the first photo below never peeks in */
 .ag-obj{position:absolute;max-width:none;pointer-events:none}
 .ag-obj-m,.ag-cm{display:none}
 .ag-txt{position:absolute;left:calc(63 * var(--u));top:calc(16 * var(--u));z-index:1;font-size:calc(16 * var(--u));line-height:1.3625}
@@ -436,7 +436,7 @@ body.note-open .chrome{background:#fff}
 .ag .en{font-family:"KoFree","Roboto",sans-serif;color:#b9b9b9}
 .ag-cred{position:absolute;left:calc(63 * var(--u));z-index:1;display:flex;flex-direction:column;gap:calc(14 * var(--u));font-size:calc(16 * var(--u));line-height:1.3625;white-space:nowrap}
 .ag-cred .ko>div{display:flex;gap:calc(3 * var(--u))}
-.ag-cred .en>div{display:grid;grid-template-columns:calc(157 * var(--u)) auto}
+.ag-cred .en>div{display:grid;grid-template-columns:calc(var(--cc) * var(--u)) auto}
 .ag-view img{display:block;height:auto;max-width:none}
 /* hovering a thumbnail shows it big on the left */
 .ag-peek{position:fixed;left:0;top:var(--top);bottom:0;right:var(--strip);z-index:3;background:#fff;opacity:0;pointer-events:none;transition:opacity .16s}
@@ -452,7 +452,7 @@ body.note-open .chrome{background:#fff}
 .ag-strip img{display:block;width:100%;height:100%;object-fit:cover}
 /* MacBook (16:10 screens): the first screen follows the "MacBook / Note" frames (1386 × 901), 1k = 1 px of that frame; the gallery below stays as on desktop */
 html.mac .note.gal{--k:calc(100vw / 1386)}
-html.mac .ag-intro{height:calc(840 * var(--k))}
+html.mac .ag-intro{height:max(calc(840 * var(--k)),calc(100vh - var(--top) + 2px))}
 html.mac .ag-obj:not(.ag-obj-m){left:calc(var(--kx) * var(--k))!important;top:calc(var(--ky) * var(--k))!important;width:calc(var(--kow) * var(--k))!important;height:calc(var(--koh) * var(--k))!important;object-fit:cover}
 html.mac .ag-txt{left:calc(45 * var(--k));top:calc(16 * var(--k));width:calc(var(--kw) * var(--k));font-size:calc(16 * var(--k))}
 html.mac .ag h2{margin-bottom:calc(29 * var(--k));font-size:calc(32 * var(--k))}
@@ -462,7 +462,7 @@ html.mac .ag-bd,html.mac .ag-bd>div{gap:calc(21 * var(--k))}
 html.mac .ag br.b{display:none}   /* line breaks that only fit the desktop width */
 html.mac .ag-cred{left:calc(45 * var(--k));top:calc(var(--kc) * var(--k))!important;gap:calc(14 * var(--k));font-size:calc(16 * var(--k))}
 html.mac .ag-cred .ko>div{gap:calc(3 * var(--k))}
-html.mac .ag-cred .en>div{grid-template-columns:calc(157 * var(--k)) auto}
+html.mac .ag-cred .en>div{grid-template-columns:calc(var(--cc) * var(--k)) auto}
 html.mac .ag.k-nostrip .ag-strip,html.mac .ag.k-nostrip .ag-peek{display:none}
 @media (max-width:900px){
   /* Mobile / Note: 1m = 1 px of the 375-wide frame */
@@ -1763,9 +1763,9 @@ const NOTE = {
       '우리는 책을 꽂아두는 행위 자체를 전시로 바라봤습니다. 이를 반영해 책과 오브제가 하나의 전\n시처럼 보이는 반원 형태의 책장을 디자인했으며, 용접 자국을 그대로 드러내 제작 과정의 흔적\n을 디자인 요소로 활용했습니다.',
       'A bookshelf is furniture for storing books, yet people reveal their taste\nby arranging books and objects together.',
       'We saw the act of shelving books as an exhibition in itself. Reflecting\nthis, we designed a bookshelf of half-round forms where books and\nobjects read as a single display, leaving the weld marks exposed so the\ntraces of making become part of the design.'],
-    cred:[[['김지온','디자인, 제작'],['정지윤','디자인, 제작']], [['Two-person project','Making, Branding']]], credTop:729,
+    cred:[[], [['kim Ji-on','Design, Making'],['Jung Ji-yoon','Design, Making']]], credC:'#111', credCol:111, credTop:765,
     credM:[['kim ji-on','Design, Making'],['Jung ji-yoon','Design, Making']],
-    mac:{obj:[493,85,697,633], w:446, cred:729},
+    mac:{obj:[493,85,697,633], w:446, cred:765},
     obj:[749,75,808,734], objM:[23,42,309,281], ty:438,
     strip:{y:0, w:200, gap:0, h:[133,129,113]}, gal:[1504,1504,1504]},
   ak: {title:'AKGI',
@@ -1826,7 +1826,7 @@ function renderGallery(w){
         <div class="ag-txt"><h2${d.logo ? ' class="logo"' : ''}>${d.logo ? `<img src="${A(d.logo)}" alt="${d.title}">` : d.title}</h2>
           <div class="ag-bd"><div>${ko.map(t => `<p class="ko">${lines(t)}</p>`).join('')}</div><div>${en.map(t => `<p class="en">${lines(t, true)}</p>`).join('')}</div></div>
           ${typeof d.credM === 'string' ? `<div class="ag-cm one">${d.credM}</div>` : `<div class="ag-cm">${d.credM.map(r => r.map(t => `<span>${esc(t)}</span>`).join('')).join('')}</div>`}</div>
-        <div class="ag-cred" style="top:${fu(d.credTop)}">${d.cred[0].length ? `<div class="ko">${d.cred[0].map(credRow).join('')}</div>` : ''}<div class="en"${d.credC ? ` style="color:${d.credC}"` : ''}>${d.cred[1].map(credRow).join('')}</div></div>
+        <div class="ag-cred" style="top:${fu(d.credTop)}">${d.cred[0].length ? `<div class="ko">${d.cred[0].map(credRow).join('')}</div>` : ''}<div class="en" style="${d.credC ? `color:${d.credC};` : ''}--cc:${d.credCol || 157}">${d.cred[1].map(credRow).join('')}</div></div>
       </section>
       ${d.gal.map((gw, i) => `<section class="ag-view"><img src="${A(`img/n-${w.id}-g${i + 1}.jpg`)}" alt="${d.title}" style="width:${fu(gw)}" loading="${i ? 'lazy' : 'eager'}"></section>`).join('')}
       ${s ? `<div class="ag-peek" aria-hidden="true"><img alt=""></div>
@@ -1927,10 +1927,10 @@ addEventListener('touchend', e => {
 });
 addEventListener('touchcancel', () => { if (sw && sw.el) sw.el.style.transform = ''; sw = null; });
 // ---- at the bottom of a project page its next project's name shows; keep scrolling = go there. Past the top = previous ----
-const FLOW_WHEEL = 60, FLOW_TOUCH = 40;     // how much more scrolling past the edge goes on (wheel delta / finger px)
-const FLOW_SETTLE = 120;                    // ms at the edge before it counts, so a fling that only just lands on the edge doesn't jump
+const FLOW_WHEEL = 220, FLOW_TOUCH = 100;   // how much more scrolling past the edge goes on (wheel delta / finger px)
+const FLOW_SETTLE = 250;                    // ms at the edge before it counts, so a fling that only just lands on the edge doesn't jump
 const noteSheet = $('#sheet-note'), flow = $('#flow');
-let flowPull = 0, flowEdgeAt = 0, flowLock = 0, flowIdle = 0, flowTouch = null;
+let flowPull = 0, flowEdgeAt = 0, flowLast = 0, flowLock = 0, flowIdle = 0, flowTouch = null;
 const flowEdge = dir => dir > 0 ? noteSheet.scrollTop + noteSheet.clientHeight >= noteSheet.scrollHeight - 2 : noteSheet.scrollTop <= 0;
 const flowTarget = dir => WORKS[(WORKS.indexOf(nw) - dir + WORKS.length) % WORKS.length];   // same order as the Index list (Bug at the top, Balanced Pour at the bottom; WORKS is stored the other way round)
 function flowShow(on, dir){
@@ -1943,7 +1943,7 @@ function flowShow(on, dir){
 noteSheet.addEventListener('scroll', () => { if (performance.now() > flowLock) flowShow(flowEdge(1) && noteSheet.scrollTop > 0, 1); }, {passive: true});
 function flowGo(dir){
   const t = flowTarget(dir);
-  flowPull = 0; flowShow(0); flowLock = performance.now() + 700;
+  flowPull = 0; flowEdgeAt = 0; flowShow(0); flowLock = performance.now() + 700;
   TRAIL_SWAP = true; location.replace('#note-' + t.id);
   proj.animate([{opacity: 0, transform: `translateY(${dir * 60}px)`}, {opacity: 1, transform: 'none'}], {duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)'});
 }
@@ -1951,7 +1951,8 @@ noteSheet.addEventListener('wheel', e => {
   const now = performance.now(), dir = Math.sign(e.deltaY);
   if (!dir || now < flowLock || !lb.hidden) return;
   if (!flowEdge(dir)) { flowEdgeAt = 0; flowPull = 0; return; }
-  if (!flowEdgeAt) flowEdgeAt = now;
+  if (!flowEdgeAt || now - flowLast > 400) { flowEdgeAt = now; flowPull = 0; }   // a new scroll at the edge starts the wait again
+  flowLast = now;
   flowShow(1, dir);
   if (now - flowEdgeAt < FLOW_SETTLE) return;
   if (Math.sign(flowPull) !== dir) flowPull = 0;
