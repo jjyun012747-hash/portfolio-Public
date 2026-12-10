@@ -408,10 +408,12 @@ body.note-open .chrome{background:#fff}
 .pj-t dl{margin:0;display:grid;grid-template-columns:76px 1fr;gap:10px 14px;font-size:13px}
 .pj-t dt{font-family:"KoFree",var(--mono);font-size:10.5px;color:var(--mute);padding-top:2px}
 .pj-t dd{margin:0;line-height:1.55}
-/* at the bottom of a project the next project's name shows; keep scrolling = go there (past the top = previous) */
+/* scroll past the end of a project = next project (past the top = previous); the bar under the name fills as you pull */
 .flow{position:fixed;left:50%;z-index:25;translate:-50% 0;display:grid;justify-items:center;gap:8px;pointer-events:none;opacity:0;transition:opacity .2s;
   font-family:"KoFree","Instrument Serif",serif;font-size:20px;color:#fff;mix-blend-mode:difference;white-space:nowrap}   /* difference: readable on white pages and dark photos */
 .flow.bot{bottom:28px}.flow.top{top:84px}
+.flow i{display:block;width:120px;height:1px;background:rgba(255,255,255,.3);position:relative;overflow:hidden}
+.flow i::after{content:"";position:absolute;inset:0;background:#fff;transform-origin:left;transform:scaleX(var(--p,0))}
 .pj-next{display:flex;gap:16px;align-items:baseline;margin:80px 4vw 20px auto;font-size:clamp(18px,2vw,24px);border-bottom:1.5px solid var(--ink);padding-bottom:4px}
 .pj-next span{font-family:"KoFree",var(--mono);font-size:11px;color:var(--mute)}
 .pj-next:hover{color:var(--blue);border-color:var(--blue)}
@@ -580,7 +582,7 @@ html.mac .ag.k-nostrip .ag-strip,html.mac .ag.k-nostrip .ag-peek{display:none}
     <button id="close">(닫기)</button>
   </div>
   <div class="proj" id="proj"></div>
-  <div class="flow" id="flow" aria-hidden="true"><span></span></div>
+  <div class="flow" id="flow" aria-hidden="true"><span></span><i></i></div>
 </section>
 <div class="lb" id="lb" hidden><img alt=""></div>
 
@@ -1926,39 +1928,40 @@ addEventListener('touchend', e => {
   if (s.dir === 1 && dx > SWIPE_MIN) goBack();
 });
 addEventListener('touchcancel', () => { if (sw && sw.el) sw.el.style.transform = ''; sw = null; });
-// ---- at the bottom of a project page its next project's name shows; keep scrolling = go there. Past the top = previous ----
-const FLOW_WHEEL = 220, FLOW_TOUCH = 100;   // how much more scrolling past the edge goes on (wheel delta / finger px)
-const FLOW_SETTLE = 250;                    // ms at the edge before it counts, so a fling that only just lands on the edge doesn't jump
+// ---- keep scrolling past the end of a project page = next project; past the top = previous one ----
+// a thin bar under the next project's name fills as you keep pulling; let go early and it springs back
+const FLOW_WHEEL = 500, FLOW_TOUCH = 140;   // how far to keep pulling past the edge (wheel delta / finger px)
+const FLOW_SETTLE = 350;                    // ms at the edge before pulling counts, so a fling that lands on the edge doesn't jump
 const noteSheet = $('#sheet-note'), flow = $('#flow');
 let flowPull = 0, flowEdgeAt = 0, flowLast = 0, flowLock = 0, flowIdle = 0, flowTouch = null;
 const flowEdge = dir => dir > 0 ? noteSheet.scrollTop + noteSheet.clientHeight >= noteSheet.scrollHeight - 2 : noteSheet.scrollTop <= 0;
 const flowTarget = dir => WORKS[(WORKS.indexOf(nw) - dir + WORKS.length) % WORKS.length];   // same order as the Index list (Bug at the top, Balanced Pour at the bottom; WORKS is stored the other way round)
-function flowShow(on, dir){
-  if (!on) { flow.style.opacity = 0; return; }
+function flowShow(p, dir){
+  if (!p) { flow.style.opacity = 0; return; }
   const t = flowTarget(dir);
   flow.className = 'flow ' + (dir > 0 ? 'bot' : 'top');
   flow.querySelector('span').textContent = `(${t.no}) ${t.name} ${dir > 0 ? '↓' : '↑'}`;
-  flow.style.opacity = 1;
+  flow.style.setProperty('--p', Math.min(1, p));
+  flow.style.opacity = Math.min(1, p * 2.5);
 }
-noteSheet.addEventListener('scroll', () => { if (performance.now() > flowLock) flowShow(flowEdge(1) && noteSheet.scrollTop > 0, 1); }, {passive: true});
 function flowGo(dir){
   const t = flowTarget(dir);
-  flowPull = 0; flowEdgeAt = 0; flowShow(0); flowLock = performance.now() + 700;
+  flowPull = 0; flowEdgeAt = 0; flowShow(0); flowLock = performance.now() + 900;
   TRAIL_SWAP = true; location.replace('#note-' + t.id);
   proj.animate([{opacity: 0, transform: `translateY(${dir * 60}px)`}, {opacity: 1, transform: 'none'}], {duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)'});
 }
 noteSheet.addEventListener('wheel', e => {
   const now = performance.now(), dir = Math.sign(e.deltaY);
   if (!dir || now < flowLock || !lb.hidden) return;
-  if (!flowEdge(dir)) { flowEdgeAt = 0; flowPull = 0; return; }
+  if (!flowEdge(dir)) { flowEdgeAt = 0; flowPull = 0; flowShow(0); return; }
   if (!flowEdgeAt || now - flowLast > 400) { flowEdgeAt = now; flowPull = 0; }   // a new scroll at the edge starts the wait again
   flowLast = now;
-  flowShow(1, dir);
   if (now - flowEdgeAt < FLOW_SETTLE) return;
   if (Math.sign(flowPull) !== dir) flowPull = 0;
   flowPull += e.deltaY * (e.deltaMode ? 40 : 1);
+  flowShow(Math.abs(flowPull) / FLOW_WHEEL, dir);
   if (Math.abs(flowPull) >= FLOW_WHEEL) return flowGo(dir);
-  clearTimeout(flowIdle); flowIdle = setTimeout(() => { flowPull = 0; if (dir < 0) flowShow(0); }, 400);
+  clearTimeout(flowIdle); flowIdle = setTimeout(() => { flowPull = 0; flowShow(0); }, 400);   // let go = the pull springs back
 }, {passive: true});
 noteSheet.addEventListener('touchstart', e => {
   flowTouch = e.touches.length === 1 && performance.now() > flowLock ? {y: e.touches[0].clientY, top: flowEdge(-1), bot: flowEdge(1), p: 0, dir: 0} : null;
@@ -1966,12 +1969,12 @@ noteSheet.addEventListener('touchstart', e => {
 noteSheet.addEventListener('touchmove', e => {
   const t = flowTouch; if (!t) return;
   const dy = t.y - e.touches[0].clientY, dir = Math.sign(dy);   // finger up = scrolling down
-  if ((dir > 0 && t.bot) || (dir < 0 && t.top)) { t.dir = dir; t.p = Math.abs(dy) / FLOW_TOUCH; flowShow(1, dir); }
-  else t.p = 0;
+  if ((dir > 0 && t.bot) || (dir < 0 && t.top)) { t.dir = dir; t.p = Math.abs(dy) / FLOW_TOUCH; flowShow(t.p, dir); }
+  else { t.p = 0; flowShow(0); }
 }, {passive: true});
 noteSheet.addEventListener('touchend', () => {
   const t = flowTouch; flowTouch = null; if (!t) return;
-  if (t.p >= 1) flowGo(t.dir); else if (t.dir < 0) flowShow(0);
+  if (t.p >= 1) flowGo(t.dir); else flowShow(0);
 });
 addEventListener('keydown', e => {
   if (e.key === 'Escape' && location.hash) location.hash = '';
