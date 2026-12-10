@@ -229,6 +229,10 @@ body.note-open .chrome{background:#fff}
 .copy i:last-child{left:0;top:0}
 .copy:hover i,.copy.done i{border-color:#000}
 .copy.done i:last-child{background:#000}
+.copy::before{content:"";position:absolute;inset:-14px}   /* bigger tap area than the tiny icon */
+#mail{cursor:pointer;user-select:text}
+.copied{font-style:normal;margin-left:calc(10 * var(--u));color:#8b8b86;font-size:.75em;opacity:0;transition:opacity .2s}
+.copied.on{opacity:1}
 
 /* phones and narrow windows: the Mobile / Index, About, Contact frames (375 wide) */
 @media (max-width:900px){
@@ -550,8 +554,8 @@ body.note-open .chrome{background:#fff}
 
 <section class="sheet fg" id="sheet-contact" hidden aria-label="연락처">
   <div class="ct">
-    <div class="ct-row"><span>Mail</span><b id="mail">jjyun012747@gmail.com</b><button class="copy" id="copy" aria-label="메일 주소 복사"><i></i><i></i></button></div>
-    <div class="ct-row"><span>Instagram</span><a href="https://www.instagram.com/jlyoonj/" target="_blank" rel="noopener">@jlyoonj</a></div>
+    <div class="ct-row"><span>Mail</span><b id="mail" role="button" tabindex="0" title="복사">jjyun012747@gmail.com</b><button class="copy" id="copy" aria-label="메일 주소 복사"><i></i><i></i></button><em class="copied" id="copied" aria-live="polite"></em></div>
+    <div class="ct-row"><span>Instagram</span><a href="https://www.instagram.com/jlyoonj/?hl=ko" target="_blank" rel="noopener">@jlyoonj</a></div>
     <div class="ct-row"><span>Based in</span><b>Seoul</b></div>
   </div>
 </section>
@@ -1664,8 +1668,19 @@ $('#ab-info').innerHTML = abRow('About', abMe('정지윤'), abMe('Jiyun Jung'))
   + abRow('Skills', SKILLS, SKILLS)
   + abRow('activities', abItems(AB_ACT, 0), abItems(AB_ACT, 1));
 // Contact: the little two-square button copies the mail address
-$('#copy').onclick = () => { const b = $('#copy');
-  (navigator.clipboard ? navigator.clipboard.writeText($('#mail').textContent) : Promise.reject()).catch(() => {}).finally(() => { b.classList.add('done'); setTimeout(() => b.classList.remove('done'), 900); }); };
+// (tapping the address itself copies too; falls back to the old copy command where the clipboard API isn't allowed)
+function copyMail(){
+  const t = $('#mail').textContent, b = $('#copy'), c = $('#copied');
+  const old = () => { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} a.remove(); return ok; };
+  const done = ok => { b.classList.add('done'); c.textContent = ok ? '복사됨' : '복사 안 됨'; c.classList.add('on');
+    clearTimeout(copyMail.t); copyMail.t = setTimeout(() => { b.classList.remove('done'); c.classList.remove('on'); }, 1400); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(() => done(true), () => done(old()));
+  else done(old());
+}
+$('#copy').onclick = copyMail;
+$('#mail').onclick = copyMail;
+$('#mail').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copyMail(); } };
 list.addEventListener('pointermove', e => {
   const r = e.target.closest('.row');
   if (!r || e.pointerType !== 'mouse') { peek.classList.remove('on'); return; }
