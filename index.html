@@ -229,8 +229,8 @@ body.note-open .chrome{background:#fff}
 .ct-row{display:flex;align-items:flex-start;height:calc(81 * var(--u));box-sizing:border-box;padding-top:calc(27 * var(--u));border-top:.8px solid #d4d3cd;font-family:"KoFree","Instrument Serif",serif;font-size:calc(20 * var(--u));line-height:calc(44 * var(--u))}
 .ct-row>span{flex:0 0 calc(108 * var(--u));color:#8b8b86}
 .ct-row b{font-weight:400;color:#000;user-select:all}
-.ct-row a{color:#000;text-decoration:underline;text-decoration-thickness:.8px;text-underline-offset:calc(7 * var(--u))}
-.ct-row a:hover{color:var(--blue)}
+.ct-row a{color:#000;text-decoration:none;transition:color .15s;-webkit-tap-highlight-color:transparent}
+.ct-row a:hover,.ct-row a:active,.ct-row a:focus-visible{color:var(--blue)}   /* no underline; the colour change is the only cue (tap on phones) */
 .copy{position:relative;width:calc(12 * var(--u));height:calc(13 * var(--u));margin-left:calc(9 * var(--u))}
 .copy i{position:absolute;width:calc(9 * var(--u));height:calc(9 * var(--u));border:1px solid #4a4a4a;box-sizing:border-box;background:#fff;transition:background .2s}
 .copy i:first-child{left:calc(3 * var(--u));top:calc(4 * var(--u))}
@@ -283,7 +283,6 @@ body.note-open .chrome{background:#fff}
   .ct{margin:35px 20px 0;width:auto;gap:16px}
   .ct-row{height:75px;padding-top:19px;font-size:17px;line-height:37.4px}
   .ct-row>span{flex-basis:96px}
-  .ct-row a{text-underline-offset:6px}
   .copy{width:11px;height:11px;margin-left:6px}
   .copy i{width:8px;height:8px}
   .copy i:first-child{left:2px;top:3px}
