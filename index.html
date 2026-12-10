@@ -1931,7 +1931,7 @@ addEventListener('touchcancel', () => { if (sw && sw.el) sw.el.style.transform =
 // ---- keep scrolling past the end of a project page = next project; past the top = previous one ----
 // a thin bar under the next project's name fills as you keep pulling; let go early and it springs back
 const FLOW_WHEEL = 500, FLOW_TOUCH = 140;   // how far to keep pulling past the edge (wheel delta / finger px)
-const FLOW_SETTLE = 350;                    // ms at the edge before pulling counts, so a fling that lands on the edge doesn't jump
+const FLOW_SETTLE = 250;                    // ms at the edge before pulling counts, so a fling that lands on the edge doesn't jump
 const noteSheet = $('#sheet-note'), flow = $('#flow');
 let flowPull = 0, flowEdgeAt = 0, flowLast = 0, flowLock = 0, flowIdle = 0, flowTouch = null;
 const flowEdge = dir => dir > 0 ? noteSheet.scrollTop + noteSheet.clientHeight >= noteSheet.scrollHeight - 2 : noteSheet.scrollTop <= 0;
