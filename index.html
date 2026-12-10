@@ -40,7 +40,11 @@
   --mono:"Instrument Serif","IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
   --hand:var(--sans);
 }
-html,body{height:100%;overscroll-behavior-x:none}   /* the browser's own swipe-back (arrow in a circle) is off; the site draws its own plain arrow (.swb) */
+html,body{height:100%;overscroll-behavior-x:none}
+/* cursors: a small black dot instead of the arrow; an iOS-style pointing hand on anything you can click */
+:root{--cur-dot:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%23000' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E") 8 8, default;--cur-hand:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M12.5 1.5C13.9 1.5 15 2.6 15 4V11.2C15.4 11.1 15.9 11 16.5 11C17.7 11 18.7 11.8 19 12.9C19.4 12.6 20 12.5 20.5 12.5C21.8 12.5 22.8 13.4 23 14.6C23.4 14.2 24 14 24.5 14C25.9 14 27 15.1 27 16.5V22C27 26.1 23.9 29.5 19.8 29.5H16C13.7 29.5 11.6 28.4 10.3 26.6L4.7 18.9C3.9 17.8 4.1 16.3 5.1 15.5C6.1 14.7 7.6 14.8 8.4 15.8L10 17.6V4C10 2.6 11.1 1.5 12.5 1.5Z' fill='%23fff' stroke='%23000' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M15 11.2V18M19 12.9V18M23 14.6V18' stroke='%23000' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") 12 2, pointer}
+html{cursor:var(--cur-dot)}
+a:any-link,button:not(:disabled),[role=button],label{cursor:var(--cur-hand)}   /* the browser's own swipe-back (arrow in a circle) is off; the site draws its own plain arrow (.swb) */
 .sheet{overscroll-behavior-x:none}
 .swb{position:fixed;top:50%;left:22px;z-index:90;width:20px;height:18px;margin-top:-9px;pointer-events:none;opacity:0;mix-blend-mode:difference}   /* white arrow + difference = white on dark, black on light */
 .swb.fwd{left:auto;right:22px;scale:-1 1}
@@ -48,7 +52,7 @@ html,body{height:100%;overscroll-behavior-x:none}   /* the browser's own swipe-b
 body{background:var(--paper);color:var(--ink);font-family:"KoFree",var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
 body.tall{overflow-x:hidden;overflow-y:auto}   /* stack taller than the screen (see STACK_MIN_SCALE) */
 body.tall.sheet-open{overflow:hidden}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:var(--cur-hand)}
 :focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 
 /* ---------- fixed chrome ---------- */
@@ -98,7 +102,7 @@ body.note-open .chrome{background:#fff}
 
 .stage.focus .peb{opacity:.16}
 /* the halftone image from the first version, shown beside the column */
-.fx{position:absolute;transform:translate(-50%,-50%) scale(.86);opacity:0;border-radius:var(--shape);overflow:hidden;cursor:pointer;z-index:44;
+.fx{position:absolute;transform:translate(-50%,-50%) scale(.86);opacity:0;border-radius:var(--shape);overflow:hidden;cursor:var(--cur-hand);z-index:44;
   box-shadow:0 40px 44px -24px rgba(40,34,26,.5),0 8px 12px -4px rgba(40,34,26,.2);
   transition:opacity .45s .25s,transform .6s .25s cubic-bezier(.3,1.4,.5,1)}
 .fx.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -115,12 +119,12 @@ body.note-open .chrome{background:#fff}
 
 .seal .st{width:26px;height:26px;border:1.6px solid #c8332b;border-radius:50%;display:grid;place-items:center;color:#c8332b;font-size:11px;font-weight:700;rotate:8deg;opacity:.9}
 
-.txt{position:absolute;width:var(--tw);transition:opacity .3s,color .3s;color:var(--mute);font-size:10.5px;line-height:1.55;cursor:pointer}
+.txt{position:absolute;width:var(--tw);transition:opacity .3s,color .3s;color:var(--mute);font-size:10.5px;line-height:1.55;cursor:var(--cur-hand)}
 .txt b{display:block;font-size:12px;font-weight:700;color:var(--ink);opacity:.55;transition:opacity .3s}
 .txt .m{font-family:"KoFree",var(--mono);font-size:10px}
 .txt:hover,.txt.hl{color:var(--ink)}
 .txt:hover b,.txt.hl b{opacity:1}
-.txt.kws{cursor:default;color:var(--mute)}
+.txt.kws{cursor:var(--cur-dot);color:var(--mute)}
 .txt.kws b{opacity:1;font-weight:500;font-size:11px;color:var(--mute)}
 /* desktop: the stage is drawn smaller than on phones, so the stone labels get bigger type */
 @media (min-width:701px){.stage .txt{font-size:13px}.stage .txt b{font-size:16px}.stage .txt .m{font-size:12px}}
@@ -234,7 +238,7 @@ body.note-open .chrome{background:#fff}
 .copy:hover i,.copy.done i{border-color:#000}
 .copy.done i:last-child{background:#000}
 .copy::before{content:"";position:absolute;inset:-14px}   /* bigger tap area than the tiny icon */
-#mail{cursor:pointer;user-select:text}
+#mail{cursor:var(--cur-hand);user-select:text}
 .copied{font-style:normal;margin-left:calc(10 * var(--u));color:#8b8b86;font-size:.75em;opacity:0;transition:opacity .2s}
 .copied.on{opacity:1}
 
@@ -355,7 +359,7 @@ body.note-open .chrome{background:#fff}
 #close{margin-left:auto}
 .bar button{padding:6px 0;border-bottom:1px solid transparent}
 .bar button:hover:not(:disabled){border-color:var(--ink)}
-.bar button:disabled{opacity:.3;cursor:default}
+.bar button:disabled{opacity:.3;cursor:var(--cur-dot)}
 .tabs{display:flex;gap:4px}
 .tabs button{padding:5px 8px;border:1px solid var(--line);background:var(--note)}
 .tabs button[aria-current="true"]{background:var(--ink);color:var(--note);border-color:var(--ink)}
