@@ -2184,25 +2184,40 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
 <script>
 /* ---------- home: a pile of halftone rocks on white (2D physics, matter.js) ----------
    rock images: Midjourney photos, cut out + halftoned offline (img/rock-N.webp, outlines in img/rocks.json).
-   They are dropped onto the floor until the pile covers ROCK_FILL of the screen, settled before the first frame,
+   They are stacked like the exhibition poster (ROCK_LAND / ROCK_TALL), each dropped onto the rocks under it,
    and then each one can be grabbed and thrown; seven of them open a project when clicked. */
 (() => {
   if (!ROCKS || !window.Matter) return;
-  const ROCK_FILL = .8;           // drop rocks until the pile reaches this share of the screen height
-  const ROCK_MAX = 120;           // but never more rocks than this
-  const ROCK_SIZE = 1.25;         // overall rock size (× the per-kind sizes below)
+  // the pile, built like the exhibition poster: [L(ong) or B(lock), x, long side, lean (deg), project index or none],
+  // listed bottom first. ROCK_LAND is laid out on a 1920×1080 frame (wide screens), ROCK_TALL on the poster's own
+  // 587×716 frame (phones): a column of blocks at the edge, two long rocks leaning into an A with a block on top,
+  // a slab bridged over two legs, rocks lying across the bottom
+  const ROCK_LAND = [
+    ['L', 150, 420, -8], ['L', 520, 460, 6], ['B', 820, 240, -4], ['L', 1080, 480, -10], ['L', 1430, 440, 8], ['B', 1760, 250, 3],
+    ['B', 60, 230, 3], ['L', 380, 430, 58, 0], ['L', 600, 420, -62, 1], ['B', 860, 220, 2], ['L', 990, 400, 86, 2],
+    ['B', 1300, 230, 90], ['B', 1560, 230, 88], ['B', 1850, 240, -6],
+    ['B', 60, 220, -4], ['B', 490, 210, 8, 3], ['L', 1430, 520, 4, 4], ['L', 880, 380, -20], ['B', 1860, 220, 5],
+    ['B', 70, 210, -2], ['B', 1500, 220, -10, 5], ['L', 700, 360, 12, 6], ['B', 1840, 210, 4], ['L', 1110, 400, -58],
+    ['B', 60, 200, 2], ['L', 1380, 380, -6],
+    ['B', 65, 200, 4], ['B', 1180, 200, 6],
+    ['B', 60, 190, -3],
+  ];
+  const ROCK_TALL = [
+    ['L', 522, 156, -18], ['L', 382, 246, 20], ['L', 190, 154, 70], ['B', 570, 116, 66], ['B', 292, 124, 64], ['B', 52, 116, -24],
+    ['L', 130, 232, -11], ['B', 381, 92, 80], ['B', 466, 124, 76, 5], ['B', 34, 92, 94], ['L', 287, 138, -3, 6],
+    ['L', 476, 222, 11, 1], ['L', 148, 205, 96, 4], ['B', 334, 96, 78, 2], ['B', 40, 96, 80], ['L', 214, 176, 58, 3],
+    ['B', 32, 104, 84], ['L', 142, 200, 56, 0], ['B', 30, 110, 92], ['B', 28, 112, 86],
+  ];
+  const ROCK_SIZE = 1.12;        // overall rock size (× the sizes above)
+  const ROCK_TALL_SIZE = 1.15;    // phones: rocks a bit bigger again, so the pile climbs higher up the screen
   const ROCK_CORE = .84;         // physics outline / picture size
-  const ROCK_STEP = 55;          // physics steps after each round of dropped rocks
-  const ROCK_LANE = 330;         // one rock per this many px of width in each round (at a 1920-wide screen)
+  const ROCK_STEP = 160;         // at most this many physics steps for each rock to land
   const ROCK_VARY = .1;          // each copy's width and height are stretched by up to ±10%
-  const ROCK_LONG = {long: [300, 420], block: [200, 270]};   // long side in px at a 1920-wide screen (±15% around the middle)
-  const ROCK_SETTLE = 160;       // physics steps run before the first frame (so the pile is already at rest)
   const ROCK_SHADOW = 'rgba(40,32,30,.26)';
   const ROCK_PROJECTS = [['bp','Balanced Pour'],['auto','Automatic'],['dz','Dolmaengi'],['ak','AKGI'],['24','Semicircles'],['poi','POI'],['bug','Bug Ear Cuff']];
-  const KIND = k => k <= 4 ? 'long' : 'block';   // rock-1..4 long, rock-5..8 blocky
   const {Engine, Bodies, Body, Composite, Query, Vector, Sleeping} = Matter;
   const cv = document.getElementById('rocks'), g = cv.getContext('2d'), tip = document.getElementById('rock-tip');
-  let meta = [], imgs = [], engine, rocks = [], W = 0, H = 0, dpr = 1, raf = 0, drag = null, seed = 11;
+  let meta = [], imgs = [], engine, rocks = [], W = 0, H = 0, dpr = 1, raf = 0, drag = null, seed = 11, loosened = false;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, R = (a, b) => a + rnd() * (b - a);
 
   function build(){
@@ -2216,41 +2231,35 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
       Bodies.rectangle(W + wall / 2 + 40 * U, H / 2, wall, H * 4, {isStatic: true}),
     ]);
     rocks = []; seed = 11;
-    let n = 0; const t0 = performance.now();
-    const topAt = (x, half) => Math.min(H, ...rocks.filter(o => o.bounds.max.x > x - half && o.bounds.min.x < x + half).map(o => o.bounds.min.y));
-    const pileTop = () => {   // median height of the pile across the screen
-      const t = []; for (let i = 0; i <= 16; i++) t.push(topAt(W * i / 16, 1));
-      return t.sort((a, b) => a - b)[8];
-    };
-    // rocks fall in rounds, one per lane across the screen; then the world runs ROCK_STEP steps so they land
-    // (a real stack, built in a fraction of the steps one-by-one would need)
-    const lanes = Math.max(2, Math.round(W / (ROCK_LANE * U)));
-    while (pileTop() > H * (1 - ROCK_FILL) && n < ROCK_MAX){
-      for (let ln = 0; ln < lanes; ln++, n++){
-        const k = 1 + Math.floor(rnd() * meta.length), m = meta[k - 1], L = R(...ROCK_LONG[KIND(k)]) * U;
-        // each copy of one of the 8 rocks is varied a little: size (ROCK_LONG range), proportions, mirror, tilt
-        const ax = R(1 - ROCK_VARY, 1 + ROCK_VARY), ay = R(1 - ROCK_VARY, 1 + ROCK_VARY);
-        // the physics outline is a bit smaller than the picture, so neighbours overlap a little like a real pile seen
-        // from the front (stones resting in depth), instead of touching only at their corners
-        const s = L / Math.max(m.w, m.h), verts = m.poly.map(([x, y]) => ({x: x * 640 * s * ax * ROCK_CORE, y: y * 640 * s * ay * ROCK_CORE}));
-        const flip = rnd() < .5 ? -1 : 1; verts.forEach(v => v.x *= flip); if (flip < 0) verts.reverse();
-        const half = L / 2;
-        let x = 0, lo = -1;   // of two random spots in this lane, fill the lower one (so the pile grows evenly)
-        for (let t = 0; t < 2; t++){ const c = (ln + rnd()) / lanes * W * 1.04 - W * .02, v = topAt(c, half); if (v > lo){ lo = v; x = c; } }
-        const b = Bodies.fromVertices(x, lo - L * .7, [verts], {friction: .9, frictionStatic: 1.2, restitution: 0, density: .002, slop: .02});
-        const c = Matter.Vertices.centre(verts);
-        b.rock = {img: k - 1, s, ax, ay, flip, cx: -c.x, cy: -c.y};
-        Body.setAngle(b, rnd() < .2 ? R(1.2, 1.9) * (rnd() < .5 ? 1 : -1) : R(-.3, .3));
-        Composite.add(engine.world, b); rocks.push(b);
-      }
-      for (let i = 0; i < ROCK_STEP; i++) Engine.update(engine, 1000 / 60);
-    }
-    for (let i = 0; i < ROCK_SETTLE; i++) Engine.update(engine, 1000 / 60);
-    engine.enableSleeping = true; rocks.forEach(r => Sleeping.set(r, true));   // at rest until someone grabs one
+    const t0 = performance.now();
+    // the composition (ROCK_LAND on wide screens, ROCK_TALL on tall ones) gives each rock its kind, x, size and lean;
+    // the rocks are then dropped one by one in that order, each held at its lean until it lands, so every one really
+    // rests on the ground or on the rocks under it
+    const tall = H > W, plan = tall ? ROCK_TALL : ROCK_LAND, FW = tall ? 587 : 1920, FH = tall ? 716 : 1080;
+    const sx = W / FW, sz = tall ? W / FW * ROCK_TALL_SIZE : H / FH;
+    const used = {L: 0, B: 0};
+    plan.forEach(([kind, x0, len, deg, pj]) => {
+      const list = kind === 'L' ? [1, 2, 3, 4] : [5, 6, 7, 8], k = list[used[kind]++ % 4], m = meta[k - 1];
+      const L = len * sz * ROCK_SIZE, ax = R(1 - ROCK_VARY, 1 + ROCK_VARY), ay = R(1 - ROCK_VARY, 1 + ROCK_VARY);
+      // the physics outline is a bit smaller than the picture, so neighbours overlap a little like a real pile seen
+      // from the front (stones resting in depth), instead of touching only at their corners
+      const s = L / Math.max(m.w, m.h), verts = m.poly.map(([x, y]) => ({x: x * 640 * s * ax * ROCK_CORE, y: y * 640 * s * ay * ROCK_CORE}));
+      const flip = rnd() < .5 ? -1 : 1; verts.forEach(v => v.x *= flip); if (flip < 0) verts.reverse();
+      const x = x0 * sx, top = Math.min(H, ...rocks.filter(o => o.bounds.max.x > x - L / 2 && o.bounds.min.x < x + L / 2).map(o => o.bounds.min.y));
+      const b = Bodies.fromVertices(x, top - L * .6, [verts], {friction: .9, frictionStatic: 1.4, restitution: 0, density: .002, slop: .02});
+      const c = Matter.Vertices.centre(verts);
+      b.rock = {img: k - 1, s, ax, ay, flip, cx: -c.x, cy: -c.y};
+      Body.setAngle(b, deg * Math.PI / 180);
+      const I = b.inertia; Body.setInertia(b, Infinity);          // keep the planned lean while it falls
+      Composite.add(engine.world, b); rocks.push(b);
+      for (let i = 0; i < ROCK_STEP && !(i > 8 && b.speed < .05); i++) Engine.update(engine, 1000 / 60);
+      Body.setVelocity(b, {x: 0, y: 0}); b.keepI = I;
+      Body.setStatic(b, true);                                     // pinned where it landed while the rest are placed
+      if (pj != null) b.project = ROCK_PROJECTS[pj];
+    });
+    // the pile stays exactly like this until someone grabs a rock (see loose())
+    engine.enableSleeping = true; loosened = false;
     window.__rocks = rocks; window.__eng = engine; window.__rockMs = performance.now() - t0;
-    // projects: the seven most exposed rocks (highest tops), one each
-    const top = [...rocks].sort((a, b) => a.bounds.min.y - b.bounds.min.y);
-    top.slice(0, ROCK_PROJECTS.length).forEach((b, i) => b.project = ROCK_PROJECTS[i]);
     draw();
   }
   function draw(){
@@ -2275,6 +2284,7 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
   cv.addEventListener('pointerdown', e => {
     const p = at(e), b = hit(p); if (!b) return;
     cv.setPointerCapture(e.pointerId);
+    if (!loosened){ loosened = true; rocks.forEach(r => { Body.setStatic(r, false); Body.setInertia(r, r.keepI); }); }
     rocks.forEach(r => Sleeping.set(r, false));
     drag = {b, p0: p, moved: false, off: Vector.sub(p, b.position), c: Matter.Constraint.create({pointA: p, bodyB: b,
       pointB: Vector.rotate(Vector.sub(p, b.position), -b.angle), stiffness: .2, damping: .1, length: 0})};
