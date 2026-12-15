@@ -7,7 +7,7 @@
 <!-- UI typeface (falls back to Helvetica/Arial offline) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg:   #000;
@@ -179,36 +179,9 @@
   @media (max-width: 860px) and (orientation: portrait) {
     #mosaic { height: 82svh; }
   }
-  /* ---- phones held sideways: picture left, a slim control bar right, all on one screen ---- */
-  @media (orientation: landscape) and (max-height: 500px) {
-    body { flex-direction: row; height: 100svh; min-height: 0; overflow: hidden; }
-    #mosaic { height: 100%; min-height: 0; }
-    .bar { width: 232px; gap: 16px 14px; padding: 14px 14px 18px 12px; overflow-y: auto; scrollbar-width: none; }
-    textarea { min-height: 30px; }
-  }
-
-  /* ---- phones held upright: ask to turn the phone first, the tool opens once it is sideways ---- */
-  #turn { display: none; }
-  @media (hover: none) and (pointer: coarse) and (orientation: portrait) and (max-width: 860px) {
-    #turn {
-      position: fixed; inset: 0; z-index: 1000;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
-      background: #000; color: #fff; text-align: center;
-      font-family: "Instrument Serif", Georgia, serif; font-weight: 400;
-    }
-    #turn svg { width: 46px; height: 46px; animation: turnPhone 2.4s cubic-bezier(.6,0,.3,1) infinite; }
-    #turn p { font-size: 26px; line-height: 1.15; letter-spacing: -.01em; }
-    #turn small { display: block; margin-top: 8px; font-size: 16px; color: rgba(255,255,255,.55); }
-    body:has(#turn) { overflow: hidden; }
-  }
-  @keyframes turnPhone { 0%, 25% { transform: rotate(0); } 55%, 100% { transform: rotate(-90deg); } }
 </style>
 </head>
 <body>
-  <div id="turn" role="dialog" aria-label="Rotate your phone">
-    <svg viewBox="0 0 46 46" fill="none" stroke="#fff" stroke-width="1.5"><rect x="14" y="4" width="18" height="38" rx="3"/><path d="M20.5 37.5h5"/></svg>
-    <p>Rotate your phone<small>to use the tool in landscape</small></p>
-  </div>
   <main class="stage">
     <div id="mosaic"><canvas id="canvas"></canvas></div>
   </main>
