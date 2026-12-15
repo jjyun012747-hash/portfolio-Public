@@ -2398,6 +2398,15 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
     };
     backRaf = requestAnimationFrame(step);
   }
+  // back on the home page (the name, Esc, …): the tower is standing again at once, no waiting
+  function resetTower(){
+    clearTimeout(backT); if (backRaf){ cancelAnimationFrame(backRaf); backRaf = 0; }
+    if (raf){ cancelAnimationFrame(raf); raf = 0; }
+    if (drag && drag.c) Composite.remove(engine.world, drag.c); drag = null;
+    rocks.forEach(r => { if (!r.home) return; Body.setStatic(r, true); Body.setPosition(r, {x: r.home.x, y: r.home.y}); Body.setAngle(r, r.home.a); });
+    draw();
+  }
+  addEventListener('hashchange', () => { if (!location.hash || location.hash === '#') resetTower(); });
   // after a fall, when everything is still: the physics outlines (convex hulls) leave the fallen rocks resting on
   // hull edges, so their pictures seem to float - lower each one (lowest first) until its picture meets what is
   // under it (another rock or the ground) at a point
