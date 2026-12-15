@@ -463,7 +463,7 @@ body.rocks #rock-labs{display:block;position:fixed;inset:0;z-index:2;pointer-eve
 .ag p{margin:0}
 .ag .ko{font-family:"KoFree","Noto Sans KR",sans-serif}
 .ag .en{font-family:"KoFree","Roboto",sans-serif;color:#b9b9b9}
-.ag-cred{position:absolute;left:calc(63 * var(--u));z-index:1;display:flex;flex-direction:column;gap:calc(14 * var(--u));font-size:calc(14 * var(--u));line-height:1.3625;white-space:nowrap}
+.ag-cred{position:static;margin-top:calc(42 * var(--u));display:flex;flex-direction:column;gap:calc(14 * var(--u));font-size:calc(14 * var(--u));line-height:1.3625;white-space:nowrap}
 .ag-cred .ko>div{display:flex;gap:calc(3 * var(--u))}
 .ag-cred .en>div{display:grid;grid-template-columns:calc(var(--cc) * var(--u)) auto}
 .ag-view img{display:block;height:auto;max-width:none}
@@ -491,7 +491,7 @@ html.mac .ag h2.logo{margin-top:calc(-4 * var(--k))}
 html.mac .ag h2.logo img{height:calc(47 * var(--k))}
 html.mac .ag-bd,html.mac .ag-bd>div{gap:calc(21 * var(--k))}
 html.mac .ag br.b{display:none}   /* line breaks that only fit the desktop width */
-html.mac .ag-cred{left:calc(45 * var(--k));top:calc(var(--kc) * var(--k))!important;gap:calc(14 * var(--k));font-size:calc(14 * var(--k))}
+html.mac .ag-cred{margin-top:calc(42 * var(--k));gap:calc(14 * var(--k));font-size:calc(14 * var(--k))}
 html.mac .ag-cred .ko>div{gap:calc(3 * var(--k))}
 html.mac .ag-cred .en>div{grid-template-columns:calc(var(--cc) * var(--k)) auto}
 html.mac .ag.k-nostrip .ag-strip,html.mac .ag.k-nostrip .ag-peek{display:none}
@@ -1869,7 +1869,7 @@ const NOTE = {
     cred:[[], [['Personal Project']]], credC:'#111', credTop:787, credM:'Personal project',
     mac:{obj:[531,39,686,686], w:446, cred:787},
     obj:[642,-50,859,859], objM:[29,14,326,326], ty:368,
-    strip:null, gal:[1504,1503,1504,1068]},
+    strip:{y:0, w:200, gap:11, h:[112,112,112,225]}, gal:[1504,1503,1504,1068]},
   '24': {title:'Semicircles',
     body:['책장은 책을 보관하는 가구지만, 사용자는 책과 오브제를 함께 배치하며 취향을 드러냅니다.',
       '우리는 책을 꽂아두는 행위 자체를 전시로 바라봤습니다. 이를 반영해 책과 오브제가 하나의 전\n시처럼 보이는 반원 형태의 책장을 디자인했으며, 용접 자국을 그대로 드러내 제작 과정의 흔적\n을 디자인 요소로 활용했습니다.',
@@ -1955,8 +1955,8 @@ function renderGallery(w){
         <img class="ag-obj-m ag-obj" src="${A(`img/${msrc || `n-${w.id}-o.webp`}`)}" alt="" style="left:${fm(mx)};top:${fm(my)};width:${fm(mw)};height:${fm(mh)}">
         <div class="ag-txt"><h2${d.logo ? ' class="logo"' : ''}>${d.logo ? `<img src="${A(d.logo)}" alt="${d.title}">` : d.title}</h2>
           <div class="ag-bd"><div>${ko.map(t => `<p class="ko">${lines(t)}</p>`).join('')}</div><div>${en.map(t => `<p class="en">${lines(t, true)}</p>`).join('')}</div></div>
-          ${typeof d.credM === 'string' ? `<div class="ag-cm one">${d.credM}</div>` : `<div class="ag-cm">${d.credM.map(r => r.map(t => `<span>${esc(t)}</span>`).join('')).join('')}</div>`}</div>
-        <div class="ag-cred" style="top:${fu(d.credTop)}">${d.cred[0].length ? `<div class="ko">${d.cred[0].map(credRow).join('')}</div>` : ''}<div class="en" style="${d.credC ? `color:${d.credC};` : ''}--cc:${d.credCol || 157}">${d.cred[1].map(credRow).join('')}</div></div>
+          ${typeof d.credM === 'string' ? `<div class="ag-cm one">${d.credM}</div>` : `<div class="ag-cm">${d.credM.map(r => r.map(t => `<span>${esc(t)}</span>`).join('')).join('')}</div>`}
+          <div class="ag-cred">${d.cred[0].length ? `<div class="ko">${d.cred[0].map(credRow).join('')}</div>` : ''}<div class="en" style="${d.credC ? `color:${d.credC};` : ''}--cc:${d.credCol || 157}">${d.cred[1].map(credRow).join('')}</div></div></div>
       </section>
       ${galRows(w.id, d).map(r => r.W
         ? `<section class="ag-view pr" style="width:${fu(r.W)}">${r.g.map(g => `<img src="${A(`img/n-${w.id}-g${g.i + 1}.jpg`)}" alt="${d.title}" style="flex:${g.a} 1 0" loading="${g.i ? 'lazy' : 'eager'}">`).join('')}</section>`
