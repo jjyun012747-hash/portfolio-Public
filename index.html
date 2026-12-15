@@ -631,6 +631,8 @@ const PEB_INK = .78;     // how strongly the halftone pattern soaks into the sto
 const PEB_WEAR = .6;     // how much the pattern is worn away in patches
 const PEB_FLECK = .35;  // dark/light mineral grains in the stone
 const PEB_GLOSS = .07;   // highlight strength (stone is mostly matte)
+const PILE_ON = true;    // home page: a pile of long slab stones like the exhibition poster (false = the old single column of round stones)
+const PILE_LUMP = 2.2;   // pile stones are lumpier than the round column pebbles (× PEB_LUMP)
 const PEB_LUMP = .035;   // how far each stone's own lumps push the control points (fraction of size)
 const PEB_RES = 2.8;   // render pixels per layout pixel
 const PEB_SUB = 8;       // mesh samples per NURBS span
@@ -657,9 +659,10 @@ const PEBBLE = (() => {
   function net(cfg){
     const src = PEB_NETS[cfg.net], out = new Float32Array(src.length);
     let s = cfg.seed * 9301 + 49297; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    const waves = Array.from({length: 4}, () => {
+    const lump = PEB_LUMP * (PILE_ON ? PILE_LUMP : 1), nw = PILE_ON ? 7 : 4;   // pile stones: rougher, more broken-up slabs
+    const waves = Array.from({length: nw}, () => {
       const d = [rnd() - .5, rnd() - .5, rnd() - .5], l = Math.hypot(...d);
-      return {d: d.map(x => x / l), f: 1.4 + rnd() * 2, ph: rnd() * 6.28, a: PEB_LUMP * (.5 + rnd())};
+      return {d: d.map(x => x / l), f: 1.4 + rnd() * (PILE_ON ? 3.5 : 2), ph: rnd() * 6.28, a: lump * (.5 + rnd())};
     });
     const r = a => a * Math.PI / 180, [cy, sy] = [Math.cos(r(cfg.yaw)), Math.sin(r(cfg.yaw))],
       [cr, sr] = [Math.cos(r(cfg.roll)), Math.sin(r(cfg.roll))], [ct, st] = [Math.cos(r(cfg.tilt)), Math.sin(r(cfg.tilt))];
@@ -1177,7 +1180,24 @@ const WORKS = [
           {imgs:['bug-ear1','bug-ear2'], note:'착용 컷'}]},
 ];
 const byId = Object.fromEntries(WORKS.map(w => [w.id, w]));
-const PROJECT_STACK = [['bp',300,214],['auto',186,118],['dz',252,108],['ak',170,140],['24',300,282],['poi',196,136],['bug',158,116]];
+const COLUMN_STACK = [['bp',300,214],['auto',186,118],['dz',252,108],['ak',170,140],['24',300,282],['poi',196,136],['bug',158,116]];
+// ---- pile (like the exhibition poster): long slab stones leaning on each other instead of one column ----
+// per project, top of the pile first: [width, height, sideways offset from the centre, lean (deg)] in layout px.
+// stones are dropped from the bottom one up and land on whatever is under them (other stones or the ground)
+const PILE = {
+  bp:  [236, 78,   70,  22],
+  auto:[300, 80,  -10,  -6],
+  dz:  [250, 74,  175, -64],
+  ak:  [214, 70, -190,  66],
+  '24':[330, 96,  -15,   3],
+  poi: [246, 76,  135,  -5],
+  bug: [228, 72, -150,   6],
+};
+const PILE_FILL_W = [96, 130], PILE_FILL_ASPECT = [.3, .42], PILE_FILL_JIT = 460, PILE_FILL_ROT = 110;   // filler slabs: size, spread, lean range
+const PILE_MOB = .42;   // the pile is wide: on phones it shrinks more than the column did
+const PILE_MOB_CX = 250; // and its centre sits a little further left, so it fits beside the labels
+const PILE_FILL_EVERY = [1, 2];   // more small slabs between the projects than in the column
+const PROJECT_STACK = PILE_ON ? COLUMN_STACK.map(([id]) => [id, PILE[id][0], PILE[id][1]]) : COLUMN_STACK;
 // ---- filler stones: small stones that belong to no project, only there for the look of the tower ----
 // going up from the bottom, one is slipped in after every FILL_EVERY projects (random each time, and only between
 // projects, never on top); every one gets its own random shape, turn, size, sideways offset and surface on each visit
@@ -1189,16 +1209,18 @@ const FILL_ROT = 14;            // how far it may lean (deg, total range)
 const FILL = {};
 const STACK = (() => {
   const up = [...PROJECT_STACK].reverse(), out = [], R = (a, b) => a + Math.random() * (b - a);
-  let next = Math.round(R(FILL_EVERY[0] - .49, FILL_EVERY[1] + .49)), n = 0;
+  const FE = PILE_ON ? PILE_FILL_EVERY : FILL_EVERY;
+  let next = Math.round(R(FE[0] - .49, FE[1] + .49)), n = 0;
   up.forEach((s, i) => {
     out.push(s);
     if (++n < next || i === up.length - 1) return;
-    const id = 'fill' + Object.keys(FILL).length, w = Math.round(R(...FILL_W)), h = Math.round(w * R(...FILL_ASPECT));
+    const id = 'fill' + Object.keys(FILL).length, w = Math.round(R(...(PILE_ON ? PILE_FILL_W : FILL_W))), h = Math.round(w * R(...(PILE_ON ? PILE_FILL_ASPECT : FILL_ASPECT)));
     PEB_CFG[id] = {net: Math.floor(Math.random() * PEB_NETS.length), yaw: R(0, 360), roll: R(-25, 25), tilt: R(4, 20),
       seed: 1 + Math.floor(Math.random() * 997), rock: Math.floor(Math.random() * 4), amt: R(.35, .9)};
-    FILL[id] = {tex: PROJECT_STACK[Math.floor(Math.random() * PROJECT_STACK.length)][0], jit: (Math.random() - .5) * FILL_JIT, rot: (Math.random() - .5) * FILL_ROT};
+    FILL[id] = {tex: PROJECT_STACK[Math.floor(Math.random() * PROJECT_STACK.length)][0],
+      jit: (Math.random() - .5) * (PILE_ON ? PILE_FILL_JIT : FILL_JIT), rot: (Math.random() - .5) * (PILE_ON ? PILE_FILL_ROT : FILL_ROT)};
     out.push([id, w, h]);
-    n = 0; next = Math.round(R(FILL_EVERY[0] - .49, FILL_EVERY[1] + .49));
+    n = 0; next = Math.round(R(FE[0] - .49, FE[1] + .49));
   });
   return out.reverse();
 })();
@@ -1208,7 +1230,7 @@ const LAYOUT = {
 };
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const SHAPE = {}; WORKS.forEach(w => { const a = 40 + rnd()*20, c = 42 + rnd()*16; SHAPE[w.id] = `${a|0}% ${100-a|0}% ${c|0}% ${100-c|0}% / ${c|0}% ${a|0}% ${100-a|0}% ${100-c|0}%`; });
-const ROT = STACK.map(([id]) => FILL[id] ? FILL[id].rot : (rnd() - .5) * 5);
+const ROT = STACK.map(([id]) => FILL[id] ? FILL[id].rot : PILE_ON ? PILE[id][3] : (rnd() - .5) * 5);
 // ---- stone tower physics (tunable) ----
 const PHYS_G = 8500;       // gravity, px/s² (higher = heavier, quicker drop)
 const PHYS_BOUNCE = .04;   // how much a stone bounces when it lands (stone barely bounces)
@@ -1232,7 +1254,7 @@ const D2R = Math.PI / 180, SHAPES = {};
 let FLOOR = 0;
 const worldCircles = (c, x, y, a) => { const cs = Math.cos(a), sn = Math.sin(a);
   return c.map(([cx, cy, r]) => [x + cx * cs - cy * sn, y + cx * sn + cy * cs, r]); };
-const JIT = STACK.map(([id]) => FILL[id] ? FILL[id].jit : (rnd() - .5) * 6);
+const JIT = STACK.map(([id]) => FILL[id] ? FILL[id].jit : PILE_ON ? PILE[id][2] : (rnd() - .5) * 6);
 
 const $ = s => document.querySelector(s);
 const stage = $('#stage'), info = $('#info'), tag = $('#tag'), ghost = $('#ghost'), dot = $('#dot'), svg = null, line = null;
@@ -1308,14 +1330,15 @@ function occlusion(){
   STACK.forEach(([id], i) => {
     const el = els[id]; MASK[id] = '';
     if (i){
-      const up = STACK[i - 1][0], p = POS[id], SS = 2, W = Math.ceil(p.w * SS), H = Math.ceil(p.h * SS);
+      const ups = STACK.slice(0, i).map(([J]) => J), p = POS[id], SS = 2, W = Math.ceil(p.w * SS), H = Math.ceil(p.h * SS);   // stones drawn under this one
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       const g = cv.getContext('2d'), im = g.createImageData(W, H), d = im.data;
       const cs = Math.cos(p.r * D2R), sn = Math.sin(p.r * D2R), C = new Uint8Array(W * H); let cut = false;
       for (let py = 0; py < H; py++) for (let px = 0; px < W; px++){
         const lx = (px + .5) / SS - p.w / 2, ly = (py + .5) / SS - p.h / 2, wx = p.x + lx * cs - ly * sn, wy = p.y + lx * sn + ly * cs;
-        const me = look(FD[id], wx, wy), them = look(FD[up], wx, wy);
-        C[py * W + px] = them > me ? 2 : me === -Infinity ? 1 : 0;   // 2 = the stone above is in front, 1 = nothing of this stone here
+        const me = look(FD[id], wx, wy); let them = -Infinity;
+        for (const J of ups){ const z = look(FD[J], wx, wy); if (z > them) them = z; }
+        C[py * W + px] = them > me ? 2 : me === -Infinity ? 1 : 0;   // 2 = another stone is in front, 1 = nothing of this stone here
       }
       // shrink the cut by 1px so the soft edge of the stone above still has this stone behind it (no bright seam)
       for (let py = 0; py < H; py++) for (let px = 0; px < W; px++){
@@ -1357,24 +1380,25 @@ function layout(){
   let tmin = 0;
   // stack from the bottom: the stones are solids, so lower each one until its 3D underside meets the 3D top
   // of the stones already placed (height maps over the ground plane x × depth), not where their outlines meet
-  const top = new Map(), CELL = 2, key = (a, b) => a * 65536 + b;   // ground cell → highest surface placed so far
+  const top = new Map(), owner = new Map(), CELL = 2, key = (a, b) => a * 65536 + b;   // ground cell → highest surface placed so far, and whose it is
+  const fm = mob ? (PILE_ON ? PILE_MOB : .82) : 1;
   for (let i = STACK.length - 1; i >= 0; i--){
-    const [id, w0, h0] = STACK[i], f = k * (mob ? .82 : 1), w = w0 * f, h = h0 * f;
-    const p = POS[id] = {x:L.cx + JIT[i], y:0, w, h, r:ROT[i], f};
+    const [id, w0, h0] = STACK[i], f = k * fm, w = w0 * f, h = h0 * f;
+    const p = POS[id] = {x:(PILE_ON && mob ? PILE_MOB_CX : L.cx) + JIT[i] * fm, y:0, w, h, r:ROT[i], f, sup:null};
     const S = SHAPES[id] ||= PEBBLE.outline(id, w0, h0);
     p.c = S.map(([cx, cy, r]) => [cx * f, cy * f, r * f]);
     const B = rast(solid(id, p, 0), 0, 2, 1, CELL, 1);        // underside: lowest point over each ground cell
     let y = Infinity, best = null;
     for (let b = 0; b < B.H; b++) for (let a = 0; a < B.W; a++){
       const v = B.D[b * B.W + a]; if (v === -Infinity) continue;
-      const kk = key(a + B.ox, b + B.oy), t = top.has(kk) ? top.get(kk) : (i === STACK.length - 1 ? 0 : null);
-      if (t != null && t - v - STACK_SINK < y){ y = t - v - STACK_SINK; best = [(a + B.ox) * CELL, v]; }
+      const kk = key(a + B.ox, b + B.oy), t = top.has(kk) ? top.get(kk) : (PILE_ON || i === STACK.length - 1 ? 0 : null);
+      if (t != null && t - v - STACK_SINK < y){ y = t - v - STACK_SINK; best = [(a + B.ox) * CELL, v]; p.sup = owner.get(kk) || null; }
     }
-    p.y = y; p.pv = [best[0], y + best[1]];                 // the point it touches (and rocks on)
+    p.y = y; p.pv = [best[0], y + best[1]];                 // the point it touches (and rocks on); p.sup = the stone it rests on (null = ground)
     const T = rast(solid(id, p, y), 0, 2, 1, CELL, -1);       // its top surface, for the next stone
     for (let b = 0; b < T.H; b++) for (let a = 0; a < T.W; a++){
       const v = T.D[b * T.W + a]; if (v === -Infinity) continue;
-      const kk = key(a + T.ox, b + T.oy); if (!(top.get(kk) <= -v)) top.set(kk, -v);
+      const kk = key(a + T.ox, b + T.oy); if (!(top.get(kk) <= -v)){ top.set(kk, -v); owner.set(kk, id); }
     }
   }
   const topY = Math.min(...STACK.map(([id]) => POS[id].y - POS[id].h / 2));
@@ -1382,18 +1406,17 @@ function layout(){
   STACK.forEach(([id]) => { POS[id].y += shift; POS[id].pv[1] += shift; });
   FLOOR = shift;
   occlusion();
-  const pts = [];
   STACK.forEach(([id], i) => {
     const p = POS[id], {w, h} = p;
     const el = els[id];
     el.style.width = w+'px'; el.style.height = h+'px'; el.style.setProperty('--r', p.r+'deg'); el.style.zIndex = 2 + i;
     place(id, p.x, p.y);
-    const t = txts[id];
-    if (t){
-    t.style.setProperty('--tw', L.txt.w+'px'); t.style.left = L.txt.x+'px'; const ty = Math.max(p.y - h * .5 + (mob ? 0 : 6), tmin); t.style.top = ty+'px'; tmin = ty + (mob ? 52 : 76);
+  });
+  // labels down the left, in the order their stones sit from the top (a pile is not one column)
+  STACK.filter(([id]) => txts[id]).map(([id]) => id).sort((a, b) => POS[a].y - POS[b].y).forEach(id => {
+    const p = POS[id], t = txts[id];
+    t.style.setProperty('--tw', L.txt.w+'px'); t.style.left = L.txt.x+'px'; const ty = Math.max(p.y - p.h * .5 + (mob ? 0 : 6), tmin); t.style.top = ty+'px'; tmin = ty + (mob ? 52 : 76);
     t.querySelector('.r').hidden = true;   // same label as on mobile: number, name, subtitle
-    }
-    pts.push([L.cx + JIT[i] * .4, p.y - h * .46], [L.cx + JIT[i] * .4 + 1, p.y + h * .46]);
   });
   kw.style.setProperty('--tw', L.txt.w+'px'); kw.style.left = L.txt.x+'px'; kw.style.top = (L.y1 - 46)+'px'; kw.hidden = true;
   const blk = POS.bp;
@@ -1422,12 +1445,12 @@ function rockTick(now){
   const dt = ROCK.last ? Math.min(1 / 30, (now - ROCK.last) / 1000) : 1 / 60; ROCK.last = now;
   const n = STACK.length, h = dt / 4; let alive = false;
   for (let s = 0; s < 4; s++){
-    let accBelow = 0;                              // angular acceleration of the stone underneath (absolute)
-    for (let i = n - 1; i >= 0; i--){
-      const J = STACK[i][0], p = POS[J], th = ROCK.th[J] || 0, om = ROCK.om[J] || 0;
+    const acc = {};                                // absolute angular acceleration of each stone (carried + its own)
+    for (let i = n - 1; i >= 0; i--){              // bottom first: a stone's support is always placed before it
+      const J = STACK[i][0], p = POS[J], th = ROCK.th[J] || 0, om = ROCK.om[J] || 0, below = p.sup ? acc[p.sup] || 0 : 0;
       const k = WOBBLE_STIFF * 150 / Math.max(p.w, p.h);       // big stones rock slower
-      const a = -k * th - WOBBLE_DAMP * om - WOBBLE_LAG * accBelow;
-      ROCK.om[J] = om + a * h; ROCK.th[J] = th + ROCK.om[J] * h; accBelow += a;
+      const a = -k * th - WOBBLE_DAMP * om - WOBBLE_LAG * below;
+      ROCK.om[J] = om + a * h; ROCK.th[J] = th + ROCK.om[J] * h; acc[J] = below + a;
     }
   }
   // pose: each stone turns about its own contact, carried by everything under it
@@ -1435,7 +1458,7 @@ function rockTick(now){
   const pose = {};
   for (let i = 0; i < n; i++){
     const J = STACK[i][0], p = POS[J]; let c = [p.x, p.y], A = 0;
-    for (let j = i; j < n; j++){ const K = STACK[j][0], t = ROCK.th[K] || 0; if (t){ c = rot(c, POS[K].pv, t); A += t; } }
+    for (let K = J; K; K = POS[K].sup){ const t = ROCK.th[K] || 0; if (t){ c = rot(c, POS[K].pv, t); A += t; } }   // itself, then every stone carrying it
     if (Math.abs(A) > 1e-5 || Math.abs(ROCK.om[J] || 0) > 1e-4) alive = true;
     pose[J] = {x: c[0], y: c[1], r: p.r + A / D2R, w: p.w, h: p.h};
     if (!els[J].classList.contains('drag')) els[J].style.transform = Math.abs(A) > 1e-5 ? baseT(J, c[0] - p.x, c[1] - p.y, A / D2R) : '';
@@ -1454,10 +1477,10 @@ function stopRock(){
 let world = null;
 function wake(id){
   if (RM.matches) return;
-  const i = idx(id);
-  shadowsFrom(i, false);
-  world = {t: 0, still: 0, ready: false, last: 0, mover: id, bodies: STACK.map(([J], j) => {
-    const p = POS[J], kind = J === id ? 'kin' : j < i ? 'dyn' : 'fix', m = p.w * p.h;
+  shadowsFrom(STACK.length, false);
+  const rests = J => { for (let K = POS[J].sup; K; K = POS[K].sup) if (K === id) return true; return false; };   // carried by the moved stone, directly or not
+  world = {t: 0, still: 0, ready: false, last: 0, mover: id, bodies: STACK.map(([J]) => {
+    const p = POS[J], kind = J === id ? 'kin' : rests(J) ? 'dyn' : 'fix', m = p.w * p.h;
     els[J].getAnimations().forEach(a => a.cancel());
     if (kind === 'dyn') els[J].classList.add('sim');
     return {id: J, kind, x: p.x, y: p.y, a: p.r * D2R, vx: 0, vy: 0, w: 0,
@@ -1560,15 +1583,16 @@ function drawShadows(pose = {}, onlyMoved = false){
   const o = {sun: SHADOW, soft: SHADOW_SOFT, ao: CONTACT_AO, aoLen: CONTACT_AO_LEN, res: SHADOW_RES};
   STACK.forEach(([id], i) => {
     const el = els[id]; let cv = el.querySelector('canvas.sh');
-    if (!i){ cv?.remove(); return; }
-    const up = STACK[i - 1][0], rel = ROCK.th[up] || 0;
+    const up = STACK.find(([K]) => POS[K].sup === id)?.[0];   // a stone resting on this one casts the shadow
+    if (!up){ cv?.remove(); return; }
+    const rel = ROCK.th[up] || 0;
     if (onlyMoved && Math.abs(rel - (SHD[id] ?? 0)) < 2e-4) return;
     if (!cv){ cv = document.createElement('canvas'); cv.className = 'sh'; el.appendChild(cv); }
     if (PEBBLE.shade(id, up, pose[id] || POS[id], pose[up] || POS[up], cv, o)) SHD[id] = rel;
   });
 }
 // while the stack is disturbed the shadows go (the stone above is no longer there); they return with the rebuild
-function shadowsFrom(i, on){ STACK.forEach(([J], j) => { if (j && j <= i + 1){
+function shadowsFrom(i, on){ STACK.forEach(([J], j) => { if (j <= i + 1){
   els[J].querySelector('canvas.sh')?.style.setProperty('opacity', on ? '' : '0');
   els[J].style.webkitMaskImage = els[J].style.maskImage = on ? MASK[J] || '' : '';     // the cut-outs only fit the resting stack
 } }); }
