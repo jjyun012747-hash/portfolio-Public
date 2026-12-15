@@ -498,8 +498,7 @@ html.mac .ag.k-nostrip .ag-strip,html.mac .ag.k-nostrip .ag-peek{display:none}
   .ag-cm{display:grid;grid-template-columns:117px auto;max-width:255px;margin-top:34px;font-family:"KoFree","Roboto",sans-serif;font-size:13px;line-height:17.7px;color:#4a4a4a}
   .ag-cm.one{display:block}
   .ag-view img{width:100%!important}
-  .ag-view.pr{width:100%!important}
-  .ag-view.pr img{width:0!important}
+  .ag-view.pr{display:block;width:100%!important}   /* phones: every photo on its own line, full width */
   .ag-strip,.ag-peek{display:none}
 }
 .lb{position:fixed;inset:0;z-index:80;background:rgba(255,255,255,.96);display:grid;place-items:center;padding:4vh 4vw;cursor:zoom-out}
@@ -1848,7 +1847,8 @@ function galRows(id, d){
     if (g.a < 1) { if (pair && pair.g.length < 2) pair.g.push(g); else rows.push(pair = {W, g: [g]}); }
     else { pair = null; rows.push({g: [g]}); }
   });
-  return rows;
+  // a portrait left over without a partner is shown alone, as wide as the landscape photos
+  return rows.map(r => r.W && r.g.length === 1 ? {g: [{...r.g[0], w: r.W}]} : r);
 }
 function renderGallery(w){
   const d = NOTE[w.id], s = d.strip, ko = d.body.filter(t => HANGUL.test(t)), en = d.body.filter(t => !HANGUL.test(t));
@@ -1865,7 +1865,7 @@ function renderGallery(w){
         <div class="ag-cred" style="top:${fu(d.credTop)}">${d.cred[0].length ? `<div class="ko">${d.cred[0].map(credRow).join('')}</div>` : ''}<div class="en" style="${d.credC ? `color:${d.credC};` : ''}--cc:${d.credCol || 157}">${d.cred[1].map(credRow).join('')}</div></div>
       </section>
       ${galRows(w.id, d).map(r => r.W
-        ? `<section class="ag-view pr" style="width:${fu(r.W)}">${r.g.map(g => `<img src="${A(`img/n-${w.id}-g${g.i + 1}.jpg`)}" alt="${d.title}" style="flex:${g.a} 1 0" loading="${g.i ? 'lazy' : 'eager'}">`).join('')}${r.g.length === 1 ? `<i style="flex:${r.g[0].a} 1 0"></i>` : ''}</section>`
+        ? `<section class="ag-view pr" style="width:${fu(r.W)}">${r.g.map(g => `<img src="${A(`img/n-${w.id}-g${g.i + 1}.jpg`)}" alt="${d.title}" style="flex:${g.a} 1 0" loading="${g.i ? 'lazy' : 'eager'}">`).join('')}</section>`
         : `<section class="ag-view"><img src="${A(`img/n-${w.id}-g${r.g[0].i + 1}.jpg`)}" alt="${d.title}" style="width:${fu(r.g[0].w)}" loading="${r.g[0].i ? 'lazy' : 'eager'}"></section>`).join('')}
       ${s ? `<div class="ag-peek" aria-hidden="true"><img alt=""></div>
       <nav class="ag-strip" aria-label="사진">${s.h.map((h, i) => `<button style="--h:${h}" data-big="${A(`img/n-${w.id}-t${i + 1}.jpg`)}" aria-label="사진 ${i + 1}"><img src="${A(`img/n-${w.id}-t${i + 1}.jpg`)}" alt=""></button>`).join('')}</nav>` : ''}
