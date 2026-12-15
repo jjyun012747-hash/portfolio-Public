@@ -2228,7 +2228,10 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
   const ROCK_TALL_SIZE = 1.45;    // phones: rocks bigger, so the pile climbs about half the screen like on desktop
   const ROCK_CORE = .94;          // physics outline / picture size (a hair smaller, so rocks sit snugly in depth)
   const ROCK_STEP = 320;          // at most this many physics steps for each rock to come to rest
-  const ROCK_VMAX = 9;           // px per step: no loose rock moves faster than this (heavy: no flying)
+  const ROCK_LIT_RIGHT = [4, 5, 7, 8];   // rock pictures whose dark side is on the left (mirrored so all match)
+  const ROCK_SHADOW_X = 10, ROCK_SHADOW_Y = 10, ROCK_SHADOW_BLUR = 22;   // one light from the upper left
+  const ROCK_CLICK_PX = 10;      // a press that moves less than this is a click (opens the project), not a drag
+  const ROCK_VMAX = 9;          // px per step: no loose rock moves faster than this (heavy: no flying)
   const ROCK_HAND_VMAX = 7;      // px per step: the rock in hand follows the pointer no faster than this
   const ROCK_HAND_STIFF = .025;  // how hard the hand pulls the rock (low = heavy, it lags and sways)
   const ROCK_VARY = .1;         // each copy's width and height are stretched by up to ±10%
@@ -2273,7 +2276,8 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
       // from the front (stones resting in depth), instead of touching only at their corners
       const s = L / Math.max(m.w, m.h), verts = m.poly.map(([x, y]) => ({x: x * 640 * s * ax * ROCK_CORE, y: y * 640 * s * ay * ROCK_CORE}));
       // never mirrored: every photo is lit from the same side, so all the shading and shadows agree
-      const flip = ROCK_TOWER ? 1 : rnd() < .5 ? -1 : 1; verts.forEach(v => v.x *= flip); if (flip < 0) verts.reverse();
+      // the photos that were lit from the right are mirrored, so every rock is lit from the left (dark side on the right)
+      const flip = ROCK_TOWER ? (ROCK_LIT_RIGHT.includes(k) ? -1 : 1) : rnd() < .5 ? -1 : 1; verts.forEach(v => v.x *= flip); if (flip < 0) verts.reverse();
       const x = ROCK_TOWER ? W / 2 + (x0 - 960) * sz * ROCK_SIZE : x0 * sx, top = Math.min(H, ...rocks.filter(o => o.bounds.max.x > x - L / 2 && o.bounds.min.x < x + L / 2).map(o => o.bounds.min.y));
       const b = Bodies.fromVertices(x, top - L * .45, [verts], {friction: .9, frictionStatic: 1.4, restitution: 0, density: .02, frictionAir: .03, slop: .02});
       const c = Matter.Vertices.centre(verts);
@@ -2311,7 +2315,8 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
       const r = b.rock, im = imgs[r.img], w = meta[r.img].w * r.s * r.ax, h = meta[r.img].h * r.s * r.ay;
       g.save(); g.translate(b.position.x, b.position.y); g.rotate(b.angle);
       g.translate(r.cx, r.cy); g.scale(r.flip, 1);
-      g.shadowColor = ROCK_SHADOW; g.shadowBlur = 18; g.shadowOffsetY = 6;
+      // one light for all: from the upper left, so every shadow falls down-right (offset is in screen space)
+      g.shadowColor = ROCK_SHADOW; g.shadowBlur = ROCK_SHADOW_BLUR; g.shadowOffsetX = ROCK_SHADOW_X * dpr; g.shadowOffsetY = ROCK_SHADOW_Y * dpr;
       g.drawImage(im, -w / 2, -h / 2, w, h);
       g.restore();
     }
@@ -2338,16 +2343,25 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
   cv.addEventListener('pointerdown', e => {
     const p = at(e), b = hit(p); if (!b) return;
     cv.setPointerCapture(e.pointerId);
+    // nothing moves yet: a press that is let go without dragging is a click (it opens the project)
+    drag = {b, p0: p, moved: false, c: null};
+  });
+  const grab = p => {   // the press became a drag: now the rock is taken in hand
+    const b = drag.b; drag.moved = true;
     // tower: the grabbed rock and every rock above it come loose (and fall); the rocks below stay as they are
     rocks.forEach(r => { if (r.isStatic && r.position.y <= b.position.y + 2){ Body.setStatic(r, false); Body.setInertia(r, r.keepI); } });
     rocks.forEach(r => Sleeping.set(r, false));
-    drag = {b, p0: p, moved: false, off: Vector.sub(p, b.position), c: Matter.Constraint.create({pointA: p, bodyB: b,
-      pointB: Vector.rotate(Vector.sub(p, b.position), -b.angle), stiffness: ROCK_HAND_STIFF, damping: .3, length: 0})};
+    drag.c = Matter.Constraint.create({pointA: p, bodyB: b, pointB: Vector.rotate(Vector.sub(drag.p0, b.position), -b.angle),
+      stiffness: ROCK_HAND_STIFF, damping: .3, length: 0});
     Composite.add(engine.world, drag.c); kick();
-  });
+  };
   cv.addEventListener('pointermove', e => {
     const p = at(e);
-    if (drag){ drag.c.pointA = p; if (Vector.magnitude(Vector.sub(p, drag.p0)) > 6) drag.moved = true; tip.classList.remove('on'); return; }
+    if (drag){
+      if (!drag.moved && Vector.magnitude(Vector.sub(p, drag.p0)) > ROCK_CLICK_PX) grab(p);
+      if (drag.c) drag.c.pointA = p;
+      tip.classList.remove('on'); return;
+    }
     const b = hit(p);
     cv.style.cursor = b ? 'var(--cur-grab, grab)' : '';
     if (b && b.project){ tip.textContent = b.project[1]; tip.style.left = p.x + 'px'; tip.style.top = p.y + 'px'; tip.classList.add('on'); }
@@ -2355,8 +2369,8 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
   });
   const up = () => {
     if (!drag) return;
-    Composite.remove(engine.world, drag.c);
-    if (!drag.moved && drag.b.project) location.hash = 'note-' + drag.b.project[0];
+    if (drag.c) Composite.remove(engine.world, drag.c);
+    if (!drag.moved && drag.b.project) location.hash = 'note-' + drag.b.project[0];   // a click: open the project page
     drag = null; kick();
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
