@@ -2315,8 +2315,7 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
       const r = b.rock, im = imgs[r.img], w = meta[r.img].w * r.s * r.ax, h = meta[r.img].h * r.s * r.ay;
       g.save(); g.translate(b.position.x, b.position.y); g.rotate(b.angle);
       g.translate(r.cx, r.cy); g.scale(r.flip, 1);
-      // one light for all: from the upper left, so every shadow falls down-right (offset is in screen space)
-      g.shadowColor = ROCK_SHADOW; g.shadowBlur = ROCK_SHADOW_BLUR; g.shadowOffsetX = ROCK_SHADOW_X * dpr; g.shadowOffsetY = ROCK_SHADOW_Y * dpr;
+      // no drop shadow: there is no wall behind the stones for a shadow to fall on (the light is in the pictures only)
       g.drawImage(im, -w / 2, -h / 2, w, h);
       g.restore();
     }
