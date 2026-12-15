@@ -2238,14 +2238,15 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
   const ROCK_STEP = 320;          // at most this many physics steps for each rock to come to rest
   const ROCK_LAB_DESK = {x: .2, w: 220, gap: 76};   // labels: x (× screen width, kept left of the tower), width, min spacing
   const ROCK_LAB_MOB = {x: 16, w: 110, gap: 52};    // phones: x in px
-  const ROCK_LIT_RIGHT =[4, 5, 7, 8];   // rock pictures whose dark side is on the left (mirrored so all match)
-  const ROCK_SHADOW_X = 8, ROCK_SHADOW_Y = 12, ROCK_SHADOW_BLUR = 10;   // shadow a rock casts on the rock below (light from the upper left)
+  const ROCK_SIL = 3;            // px step when reading the pictures' outlines (for the point contacts)
+  const ROCK_LIT_RIGHT = [4, 5, 7, 8];   // rock pictures whose dark side is on the left (mirrored so all match)
+  const ROCK_SHADOW_X = 10, ROCK_SHADOW_Y = 20, ROCK_SHADOW_BLUR = 16;   // shadow a rock casts on the rock below (light from the upper left)
   const ROCK_CLICK_PX = 10;      // a press that moves less than this is a click (opens the project), not a drag
   const ROCK_VMAX = 9;          // px per step: no loose rock moves faster than this (heavy: no flying)
   const ROCK_HAND_VMAX = 7;      // px per step: the rock in hand follows the pointer no faster than this
   const ROCK_HAND_STIFF = .025;  // how hard the hand pulls the rock (low = heavy, it lags and sways)
   const ROCK_VARY = .1;         // each copy's width and height are stretched by up to ±10%
-  const ROCK_SHADOW = 'rgba(20,22,22,.55)';
+  const ROCK_SHADOW = 'rgba(10,12,12,.85)';
   const ROCK_PROJECTS = [['bp','Balanced Pour'],['auto','Automatic'],['dz','Dolmaengi'],['ak','AKGI'],['24','Semicircles'],['poi','POI'],['bug','Bug Ear Cuff']];
   const {Engine, Bodies, Body, Composite, Query, Vector, Sleeping} = Matter;
   const cv = document.getElementById('rocks'), g = cv.getContext('2d'), tip = document.getElementById('rock-tip');
@@ -2304,7 +2305,16 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
         if (ROCK_TOWER){ Body.setPosition(b, {x, y: b.position.y}); Body.setVelocity(b, {x: 0, y: b.velocity.y}); }   // set straight down
         still = rocks.every(r => r.isStatic || (r.speed < .08 && Math.abs(r.angularVelocity) < .002)) ? still + 1 : 0;
       }
-      if (ROCK_TOWER){ Body.setVelocity(b, {x: 0, y: 0}); Body.setStatic(b, true); }   // held where it was set down
+      if (ROCK_TOWER){
+        Body.setVelocity(b, {x: 0, y: 0}); Body.setStatic(b, true);   // held where it was set down
+        // the physics outline is a convex hull, so it can rest on a hull edge above the real stone (looks like it floats):
+        // lower it until its picture really touches the picture below - at one point
+        const me = sil(b), below = {};
+        rocks.forEach(o => { if (o !== b) for (const [x, v] of Object.entries(sil(o))) below[x] = Math.min(below[x] ?? Infinity, v.top); });
+        let gap = Infinity;
+        for (const [x, v] of Object.entries(me)) gap = Math.min(gap, (below[x] ?? H) - v.bot);
+        if (isFinite(gap) && gap > 0) Body.setPosition(b, {x: b.position.x, y: b.position.y + gap});
+      }
       if (pj != null) b.project = ROCK_PROJECTS[pj];
     });
     // tower too tall for the screen: build it again, smaller, so its top sits at ROCK_TOWER_TOP of the height
@@ -2349,6 +2359,16 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
     if (over > 0) last.forEach(t => t.style.top = (parseFloat(t.style.top) - over) + 'px');
   }
   const hl = id => Object.entries(labEls).forEach(([k, t]) => t.classList.toggle('hl', k === id));
+  // a rock's picture on screen, column by column (2px columns): its highest and lowest opaque point
+  function sil(b){
+    const r = b.rock, m = meta[r.img], sx = r.s * r.ax * r.flip, sy = r.s * r.ay, c = Math.cos(b.angle), s = Math.sin(b.angle), out = {}, p = m.opaque;
+    for (let i = 0; i < p.length; i += 2){
+      const lx = (p[i] - m.w / 2) * sx + r.cx, ly = (p[i + 1] - m.h / 2) * sy + r.cy;
+      const X = Math.round((b.position.x + lx * c - ly * s) / 2), Y = b.position.y + lx * s + ly * c, o = out[X];
+      if (!o) out[X] = {top: Y, bot: Y}; else { if (Y < o.top) o.top = Y; if (Y > o.bot) o.bot = Y; }
+    }
+    return out;
+  }
   // one rock, in place; with sh set it is drawn as its shadow only (the picture itself far off-canvas)
   function rockAt(c, b, sh){
     const r = b.rock, im = imgs[r.img], w = meta[r.img].w * r.s * r.ax, h = meta[r.img].h * r.s * r.ay, FAR = 20000;
@@ -2439,7 +2459,17 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
   fetch('img/rocks.json').then(r => r.json()).then(m => {
     meta = m;
     return Promise.all(m.map(x => new Promise(ok => { const im = new Image(); im.onload = im.onerror = () => ok(im); im.src = x.src; })));
-  }).then(a => { imgs = a; build(); }).catch(err => console.warn('rocks skipped:', err));
+  }).then(a => {
+    imgs = a;
+    // each picture's opaque pixels (sampled every ROCK_SIL px), to find where the stones really touch
+    a.forEach((im, i) => {
+      const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+      const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, pts = [];
+      for (let y = 0; y < c.height; y += ROCK_SIL) for (let u = 0; u < c.width; u += ROCK_SIL) if (d[(y * c.width + u) * 4 + 3] > 128) pts.push(u, y);
+      meta[i].opaque = pts;
+    });
+    build();
+  }).catch(err => console.warn('rocks skipped:', err));
 })();
 </script>
 
