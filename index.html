@@ -2238,7 +2238,8 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
   const ROCK_STEP = 320;          // at most this many physics steps for each rock to come to rest
   const ROCK_LAB_DESK = {x: .2, w: 220, gap: 76};   // labels: x (× screen width, kept left of the tower), width, min spacing
   const ROCK_LAB_MOB = {x: 16, w: 110, gap: 52};    // phones: x in px
-  const ROCK_SINK = 1.5;         // px: each stone sits this much into the one below at the contact (just touching)
+  const ROCK_OPEN_MS = 900;      // after a rock is dragged and let go: wait this long (rocks fall), then open its project
+  const ROCK_SINK = 1.5;        // px: each stone sits this much into the one below at the contact (just touching)
   const ROCK_LIT_RIGHT = [4, 5, 7, 8];   // rock pictures whose dark side is on the left (mirrored so all match)
   const ROCK_SHADOW_X = 10, ROCK_SHADOW_Y = 20, ROCK_SHADOW_BLUR = 16;   // shadow a rock casts on the rock below (light from the upper left)
   const ROCK_CLICK_PX = 10;      // a press that moves less than this is a click (opens the project), not a drag
@@ -2387,7 +2388,8 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     if (off.width !== cv.width || off.height !== cv.height){ off.width = cv.width; off.height = cv.height; }
     rocks.forEach((b, i) => {
-      const above = rocks.filter((a, j) => j > i && a.bounds.max.y > b.bounds.min.y - 40 && a.bounds.min.y < b.bounds.max.y
+      // casters: every rock that is higher right now (worked out each frame, so shadows follow rocks as they move)
+      const above = rocks.filter(a => a !== b && a.position.y < b.position.y && a.bounds.max.y > b.bounds.min.y - 40 && a.bounds.min.y < b.bounds.max.y
         && a.bounds.max.x > b.bounds.min.x - 40 && a.bounds.min.x < b.bounds.max.x + 40);
       if (!above.length){ rockAt(g, b); return; }
       // work only in this rock's box (the picture reaches a bit past the physics outline)
@@ -2453,6 +2455,8 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
     if (!drag) return;
     if (drag.c) Composite.remove(engine.world, drag.c);
     if (!drag.moved && drag.b.project) location.hash = 'note-' + drag.b.project[0];   // a click: open the project page
+    // pulled out of the tower (as on the original page): let the rocks fall for a moment, then open its project page
+    else if (drag.moved && drag.b.project){ const id = drag.b.project[0]; setTimeout(() => { location.hash = 'note-' + id; }, ROCK_OPEN_MS); }
     drag = null; kick();
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
