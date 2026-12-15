@@ -2238,7 +2238,8 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
   const ROCK_STEP = 320;          // at most this many physics steps for each rock to come to rest
   const ROCK_LAB_DESK = {x: .2, w: 220, gap: 76};   // labels: x (× screen width, kept left of the tower), width, min spacing
   const ROCK_LAB_MOB = {x: 16, w: 110, gap: 52};    // phones: x in px
-  const ROCK_SIL = 3;            // px step when reading the pictures' outlines (for the point contacts)
+  const ROCK_SINK = .008;        // each stone sinks this much (× screen height) into the one below at the contact
+  const ROCK_SIL = 3;           // px step when reading the pictures' outlines (for the point contacts)
   const ROCK_LIT_RIGHT = [4, 5, 7, 8];   // rock pictures whose dark side is on the left (mirrored so all match)
   const ROCK_SHADOW_X = 10, ROCK_SHADOW_Y = 20, ROCK_SHADOW_BLUR = 16;   // shadow a rock casts on the rock below (light from the upper left)
   const ROCK_CLICK_PX = 10;      // a press that moves less than this is a click (opens the project), not a drag
@@ -2246,7 +2247,7 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
   const ROCK_HAND_VMAX = 7;      // px per step: the rock in hand follows the pointer no faster than this
   const ROCK_HAND_STIFF = .025;  // how hard the hand pulls the rock (low = heavy, it lags and sways)
   const ROCK_VARY = .1;         // each copy's width and height are stretched by up to ±10%
-  const ROCK_SHADOW = 'rgba(10,12,12,.85)';
+  const ROCK_SHADOW = 'rgba(10,12,12,.5)';
   const ROCK_PROJECTS = [['bp','Balanced Pour'],['auto','Automatic'],['dz','Dolmaengi'],['ak','AKGI'],['24','Semicircles'],['poi','POI'],['bug','Bug Ear Cuff']];
   const {Engine, Bodies, Body, Composite, Query, Vector, Sleeping} = Matter;
   const cv = document.getElementById('rocks'), g = cv.getContext('2d'), tip = document.getElementById('rock-tip');
@@ -2313,6 +2314,7 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
         rocks.forEach(o => { if (o !== b) for (const [x, v] of Object.entries(sil(o))) below[x] = Math.min(below[x] ?? Infinity, v.top); });
         let gap = Infinity;
         for (const [x, v] of Object.entries(me)) gap = Math.min(gap, (below[x] ?? H) - v.bot);
+        gap += ROCK_SINK * H;   // and a hair more, so the contact reads as touching, not as a gap
         if (isFinite(gap) && gap > 0) Body.setPosition(b, {x: b.position.x, y: b.position.y + gap});
       }
       if (pj != null) b.project = ROCK_PROJECTS[pj];
