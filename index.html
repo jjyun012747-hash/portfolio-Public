@@ -451,6 +451,8 @@ body.note-open .chrome{background:#fff}
 .ag-cred .ko>div{display:flex;gap:calc(3 * var(--u))}
 .ag-cred .en>div{display:grid;grid-template-columns:calc(var(--cc) * var(--u)) auto}
 .ag-view img{display:block;height:auto;max-width:none}
+.ag-view.pr{display:flex}   /* two portraits side by side, flex shares ∝ their width/height so both are the same height */
+.ag-view.pr img{width:0;min-width:0}
 /* hovering a thumbnail shows it big on the left */
 .ag-peek{position:fixed;left:0;top:var(--top);bottom:0;right:var(--strip);z-index:3;background:#fff;opacity:0;pointer-events:none;transition:opacity .16s}
 .ag-peek.on{opacity:1}
@@ -496,6 +498,8 @@ html.mac .ag.k-nostrip .ag-strip,html.mac .ag.k-nostrip .ag-peek{display:none}
   .ag-cm{display:grid;grid-template-columns:117px auto;max-width:255px;margin-top:34px;font-family:"KoFree","Roboto",sans-serif;font-size:13px;line-height:17.7px;color:#4a4a4a}
   .ag-cm.one{display:block}
   .ag-view img{width:100%!important}
+  .ag-view.pr{width:100%!important}
+  .ag-view.pr img{width:0!important}
   .ag-strip,.ag-peek{display:none}
 }
 .lb{position:fixed;inset:0;z-index:80;background:rgba(255,255,255,.96);display:grid;place-items:center;padding:4vh 4vw;cursor:zoom-out}
@@ -1829,6 +1833,23 @@ const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const lines = (s, en) => esc(s).replace(/(.)\n/g, (m, c) => c === '.' ? c + '<br>' : c + (en && c !== '-' ? ' ' : '') + '<br class="b">');
 const HANGUL = /[가-힣]/;
 const fu = n => `calc(${n} * var(--u))`, fm = n => `calc(${n} * var(--m))`;
+// width / height of each gallery photo (img/n-<id>-g<n>.jpg); below 1 = portrait
+const GAL_AR = {
+  auto:[1.5,1.488,1.484,.8,.666,.797], bp:[1.604,.909,.909,1.778,1.778], poi:[1.778,1.778,1.778,.889],
+  bug:[.563,.563], ak:[2.4,1.386], dz:[1.386,1.386,1.386], 24:[1.499,1.549,1.778],
+};
+const GAL_W = 1504;   // a row of portraits fills the width of a landscape photo
+// landscape photos stay one per row; portraits go two to a row, side by side at one height, as wide as the landscape photos
+function galRows(id, d){
+  const ar = GAL_AR[id] || [], wide = d.gal.filter((gw, i) => !(ar[i] < 1)), W = wide.length ? Math.max(...wide) : GAL_W;
+  const rows = []; let pair = null;
+  d.gal.forEach((gw, i) => {
+    const g = {i, w: gw, a: ar[i] || 1};
+    if (g.a < 1) { if (pair && pair.g.length < 2) pair.g.push(g); else rows.push(pair = {W, g: [g]}); }
+    else { pair = null; rows.push({g: [g]}); }
+  });
+  return rows;
+}
 function renderGallery(w){
   const d = NOTE[w.id], s = d.strip, ko = d.body.filter(t => HANGUL.test(t)), en = d.body.filter(t => !HANGUL.test(t));
   const [ox, oy, ow, oh] = d.obj, [mx, my, mw, mh, msrc] = d.objM;
@@ -1843,7 +1864,9 @@ function renderGallery(w){
           ${typeof d.credM === 'string' ? `<div class="ag-cm one">${d.credM}</div>` : `<div class="ag-cm">${d.credM.map(r => r.map(t => `<span>${esc(t)}</span>`).join('')).join('')}</div>`}</div>
         <div class="ag-cred" style="top:${fu(d.credTop)}">${d.cred[0].length ? `<div class="ko">${d.cred[0].map(credRow).join('')}</div>` : ''}<div class="en" style="${d.credC ? `color:${d.credC};` : ''}--cc:${d.credCol || 157}">${d.cred[1].map(credRow).join('')}</div></div>
       </section>
-      ${d.gal.map((gw, i) => `<section class="ag-view"><img src="${A(`img/n-${w.id}-g${i + 1}.jpg`)}" alt="${d.title}" style="width:${fu(gw)}" loading="${i ? 'lazy' : 'eager'}"></section>`).join('')}
+      ${galRows(w.id, d).map(r => r.W
+        ? `<section class="ag-view pr" style="width:${fu(r.W)}">${r.g.map(g => `<img src="${A(`img/n-${w.id}-g${g.i + 1}.jpg`)}" alt="${d.title}" style="flex:${g.a} 1 0" loading="${g.i ? 'lazy' : 'eager'}">`).join('')}${r.g.length === 1 ? `<i style="flex:${r.g[0].a} 1 0"></i>` : ''}</section>`
+        : `<section class="ag-view"><img src="${A(`img/n-${w.id}-g${r.g[0].i + 1}.jpg`)}" alt="${d.title}" style="width:${fu(r.g[0].w)}" loading="${r.g[0].i ? 'lazy' : 'eager'}"></section>`).join('')}
       ${s ? `<div class="ag-peek" aria-hidden="true"><img alt=""></div>
       <nav class="ag-strip" aria-label="사진">${s.h.map((h, i) => `<button style="--h:${h}" data-big="${A(`img/n-${w.id}-t${i + 1}.jpg`)}" aria-label="사진 ${i + 1}"><img src="${A(`img/n-${w.id}-t${i + 1}.jpg`)}" alt=""></button>`).join('')}</nav>` : ''}
     </div>`;
