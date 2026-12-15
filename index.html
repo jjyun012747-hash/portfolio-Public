@@ -2238,8 +2238,7 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
   const ROCK_STEP = 320;          // at most this many physics steps for each rock to come to rest
   const ROCK_LAB_DESK = {x: .2, w: 220, gap: 76};   // labels: x (× screen width, kept left of the tower), width, min spacing
   const ROCK_LAB_MOB = {x: 16, w: 110, gap: 52};    // phones: x in px
-  const ROCK_SINK = .008;        // each stone sinks this much (× screen height) into the one below at the contact
-  const ROCK_SIL = 3;           // px step when reading the pictures' outlines (for the point contacts)
+  const ROCK_SINK = 1.5;         // px: each stone sits this much into the one below at the contact (just touching)
   const ROCK_LIT_RIGHT = [4, 5, 7, 8];   // rock pictures whose dark side is on the left (mirrored so all match)
   const ROCK_SHADOW_X = 10, ROCK_SHADOW_Y = 20, ROCK_SHADOW_BLUR = 16;   // shadow a rock casts on the rock below (light from the upper left)
   const ROCK_CLICK_PX = 10;      // a press that moves less than this is a click (opens the project), not a drag
@@ -2314,7 +2313,7 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
         rocks.forEach(o => { if (o !== b) for (const [x, v] of Object.entries(sil(o))) below[x] = Math.min(below[x] ?? Infinity, v.top); });
         let gap = Infinity;
         for (const [x, v] of Object.entries(me)) gap = Math.min(gap, (below[x] ?? H) - v.bot);
-        gap += ROCK_SINK * H;   // and a hair more, so the contact reads as touching, not as a gap
+        gap += ROCK_SINK;   // and a hair more, so the contact reads as touching, not as a gap
         if (isFinite(gap) && gap > 0) Body.setPosition(b, {x: b.position.x, y: b.position.y + gap});
       }
       if (pj != null) b.project = ROCK_PROJECTS[pj];
@@ -2366,7 +2365,7 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
     const r = b.rock, m = meta[r.img], sx = r.s * r.ax * r.flip, sy = r.s * r.ay, c = Math.cos(b.angle), s = Math.sin(b.angle), out = {}, p = m.opaque;
     for (let i = 0; i < p.length; i += 2){
       const lx = (p[i] - m.w / 2) * sx + r.cx, ly = (p[i + 1] - m.h / 2) * sy + r.cy;
-      const X = Math.round((b.position.x + lx * c - ly * s) / 2), Y = b.position.y + lx * s + ly * c, o = out[X];
+      const X = Math.round(b.position.x + lx * c - ly * s), Y = b.position.y + lx * s + ly * c, o = out[X];
       if (!o) out[X] = {top: Y, bot: Y}; else { if (Y < o.top) o.top = Y; if (Y > o.bot) o.bot = Y; }
     }
     return out;
@@ -2463,11 +2462,14 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
     return Promise.all(m.map(x => new Promise(ok => { const im = new Image(); im.onload = im.onerror = () => ok(im); im.src = x.src; })));
   }).then(a => {
     imgs = a;
-    // each picture's opaque pixels (sampled every ROCK_SIL px), to find where the stones really touch
+    // each picture's outline, to find where the stones really touch
     a.forEach((im, i) => {
       const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
       const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, pts = [];
-      for (let y = 0; y < c.height; y += ROCK_SIL) for (let u = 0; u < c.width; u += ROCK_SIL) if (d[(y * c.width + u) * 4 + 3] > 128) pts.push(u, y);
+      // only the outline pixels (opaque, with a see-through neighbour), every one: the contact is found to the pixel
+      const A = (u, y) => u >= 0 && y >= 0 && u < c.width && y < c.height && d[(y * c.width + u) * 4 + 3] > 128;
+      for (let y = 0; y < c.height; y++) for (let u = 0; u < c.width; u++)
+        if (A(u, y) && !(A(u - 1, y) && A(u + 1, y) && A(u, y - 1) && A(u, y + 1))) pts.push(u, y);
       meta[i].opaque = pts;
     });
     build();
