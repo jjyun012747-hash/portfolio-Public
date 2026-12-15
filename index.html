@@ -2244,8 +2244,8 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
   const ROCK_SHADOW_X = 10, ROCK_SHADOW_Y = 20, ROCK_SHADOW_BLUR = 16;   // shadow a rock casts on the rock below (light from the upper left)
   const ROCK_CLICK_PX = 10;      // a press that moves less than this is a click (opens the project), not a drag
   const ROCK_VMAX = 9;          // px per step: no loose rock moves faster than this (heavy: no flying)
-  const ROCK_HAND_VMAX = 7;      // px per step: the rock in hand follows the pointer no faster than this
-  const ROCK_HAND_STIFF = .025;  // how hard the hand pulls the rock (low = heavy, it lags and sways)
+  const ROCK_HAND_VMAX = 4;      // px per step: the rock in hand follows the pointer no faster than this
+  const ROCK_HAND_STIFF = .01;   // how hard the hand pulls the rock (low = heavy, it lags and sways)
   const ROCK_VARY = .1;         // each copy's width and height are stretched by up to ±10%
   const ROCK_SHADOW = 'rgba(10,12,12,.5)';
   const ROCK_PROJECTS = [['bp','Balanced Pour'],['auto','Automatic'],['dz','Dolmaengi'],['ak','AKGI'],['24','Semicircles'],['poi','POI'],['bug','Bug Ear Cuff']];
@@ -2258,7 +2258,7 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
     W = innerWidth; H = innerHeight; dpr = Math.min(2, devicePixelRatio || 1);
     cv.width = W * dpr; cv.height = H * dpr;
     const U = Math.max(W, H) / 1920 * ROCK_SIZE, wall = 400;
-    engine = Engine.create({enableSleeping: false}); engine.gravity.y = 1.8;   // heavy stones drop hard
+    engine = Engine.create({enableSleeping: false}); engine.gravity.y = 2.6;   // heavy stones drop hard
     Composite.add(engine.world, [
       Bodies.rectangle(W / 2, H + wall / 2, W * 3, wall, {isStatic: true, friction: 1}),
       Bodies.rectangle(-wall / 2 - 40 * U, H / 2, wall, H * 4, {isStatic: true}),
@@ -2293,7 +2293,7 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
       // the photos that were lit from the right are mirrored, so every rock is lit from the left (dark side on the right)
       const flip = ROCK_TOWER ? (ROCK_LIT_RIGHT.includes(k) ? -1 : 1) : rnd() < .5 ? -1 : 1; verts.forEach(v => v.x *= flip); if (flip < 0) verts.reverse();
       const x = ROCK_TOWER ? cxT +(x0 - 960) * sz * ROCK_SIZE : x0 * sx, top = Math.min(H, ...rocks.filter(o => o.bounds.max.x > x - L / 2 && o.bounds.min.x < x + L / 2).map(o => o.bounds.min.y));
-      const b = Bodies.fromVertices(x, top - L * .45, [verts], {friction: .9, frictionStatic: 1.4, restitution: 0, density: .02, frictionAir: .03, slop: .02});
+      const b = Bodies.fromVertices(x, top - L * .45, [verts], {friction: .9, frictionStatic: 1.4, restitution: 0, density: .02, frictionAir: .02, slop: .02});
       const c = Matter.Vertices.centre(verts);
       b.rock = {img: k - 1, s, ax, ay, flip, cx: -c.x, cy: -c.y};
       Body.setAngle(b, deg * Math.PI / 180);
