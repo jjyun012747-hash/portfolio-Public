@@ -2239,7 +2239,8 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
   const ROCK_LAB_DESK = {x: .2, w: 220, gap: 76};   // labels: x (× screen width, kept left of the tower), width, min spacing
   const ROCK_LAB_MOB = {x: 16, w: 110, gap: 52};    // phones: x in px
   const ROCK_OPEN_MS = 900;      // after a rock is dragged and let go: wait this long (rocks fall), then open its project
-  const ROCK_SINK = 1.5;        // px: each stone sits this much into the one below at the contact (just touching)
+  const ROCK_SNAP_MAX = 80;      // px: a fallen rock is lowered onto what is under it by at most this much
+  const ROCK_SINK = 1.5;       // px: each stone sits this much into the one below at the contact (just touching)
   const ROCK_LIT_RIGHT = [4, 5, 7, 8];   // rock pictures whose dark side is on the left (mirrored so all match)
   const ROCK_SHADOW_X = 10, ROCK_SHADOW_Y = 20, ROCK_SHADOW_BLUR = 16;   // shadow a rock casts on the rock below (light from the upper left)
   const ROCK_CLICK_PX = 10;      // a press that moves less than this is a click (opens the project), not a drag
@@ -2371,6 +2372,23 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
     }
     return out;
   }
+  // after a fall, when everything is still: the physics outlines (convex hulls) leave the fallen rocks resting on
+  // hull edges, so their pictures seem to float - lower each one (lowest first) until its picture meets what is
+  // under it (another rock or the ground) at a point
+  function snapLoose(){
+    const loose = rocks.filter(r => !r.isStatic).sort((a, b) => b.bounds.max.y - a.bounds.max.y);
+    loose.forEach(b => {
+      const me = sil(b), below = {};
+      rocks.forEach(o => {
+        if (o === b) return;
+        for (const [x, v] of Object.entries(sil(o))) if (me[x] && v.top >= me[x].top) below[x] = Math.min(below[x] ?? Infinity, v.top);
+      });
+      let gap = Infinity;
+      for (const [x, v] of Object.entries(me)) gap = Math.min(gap, (below[x] ?? H) - v.bot);
+      gap += ROCK_SINK;
+      if (isFinite(gap) && gap > 0 && gap < ROCK_SNAP_MAX) Body.setPosition(b, {x: b.position.x, y: b.position.y + gap});
+    });
+  }
   // one rock, in place; with sh set it is drawn as its shadow only (the picture itself far off-canvas)
   function rockAt(c, b, sh){
     const r = b.rock, im = imgs[r.img], w = meta[r.img].w * r.s * r.ax, h = meta[r.img].h * r.s * r.ay, FAR = 20000;
@@ -2421,6 +2439,7 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
     draw();
     const awake = drag || rocks.some(b => !b.isStatic && !b.isSleeping);
     raf = awake ? requestAnimationFrame(loop) : 0;
+    if (!awake){ snapLoose(); draw(); }
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
   const at = e => ({x: e.clientX, y: e.clientY});
