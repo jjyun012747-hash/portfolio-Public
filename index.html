@@ -2240,16 +2240,16 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
   const ROCK_LAB_MOB = {x: 16, w: 110, gap: 52};    // phones: x in px
   const ROCK_OPEN_MS = 900;      // after a rock is dragged and let go: wait this long (rocks fall), then open its project
   const ROCK_BACK_WAIT = 3000;   // ms after the rocks come to rest before they go back into the tower
-  const ROCK_BACK_MS = 1400;     // ms each rock takes to glide back
+  const ROCK_BACK_MS = 900;      // ms each rock takes to glide back
   const ROCK_BACK_STAGGER = 90;  // ms between one rock starting back and the next (bottom first)
   const ROCK_SNAP_MAX = 80;     // px: a fallen rock is lowered onto what is under it by at most this much
   const ROCK_SINK = 1.5;       // px: each stone sits this much into the one below at the contact (just touching)
   const ROCK_LIT_RIGHT = [4, 5, 7, 8];   // rock pictures whose dark side is on the left (mirrored so all match)
   const ROCK_SHADOW_X = 10, ROCK_SHADOW_Y = 20, ROCK_SHADOW_BLUR = 16;   // shadow a rock casts on the rock below (light from the upper left)
   const ROCK_CLICK_PX = 10;      // a press that moves less than this is a click (opens the project), not a drag
-  const ROCK_VMAX = 9;          // px per step: no loose rock moves faster than this (heavy: no flying)
-  const ROCK_HAND_VMAX = 4;      // px per step: the rock in hand follows the pointer no faster than this
-  const ROCK_HAND_STIFF = .01;   // how hard the hand pulls the rock (low = heavy, it lags and sways)
+  const ROCK_VMAX = 24;         // px per step: no loose rock moves faster than this (heavy: no flying)
+  const ROCK_HAND_VMAX = 16;     // px per step: the rock in hand follows the pointer no faster than this
+  const ROCK_HAND_STIFF = .06;   // how hard the hand pulls the rock (low = heavy, it lags and sways)
   const ROCK_VARY = .1;         // each copy's width and height are stretched by up to ±10%
   const ROCK_SHADOW = 'rgba(10,12,12,.5)';
   const ROCK_PROJECTS = [['bp','Balanced Pour'],['auto','Automatic'],['dz','Dolmaengi'],['ak','AKGI'],['24','Semicircles'],['poi','POI'],['bug','Bug Ear Cuff']];
@@ -2297,7 +2297,7 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
       // the photos that were lit from the right are mirrored, so every rock is lit from the left (dark side on the right)
       const flip = ROCK_TOWER ? (ROCK_LIT_RIGHT.includes(k) ? -1 : 1) : rnd() < .5 ? -1 : 1; verts.forEach(v => v.x *= flip); if (flip < 0) verts.reverse();
       const x = ROCK_TOWER ? cxT +(x0 - 960) * sz * ROCK_SIZE : x0 * sx, top = Math.min(H, ...rocks.filter(o => o.bounds.max.x > x - L / 2 && o.bounds.min.x < x + L / 2).map(o => o.bounds.min.y));
-      const b = Bodies.fromVertices(x, top - L * .45, [verts], {friction: .9, frictionStatic: 1.4, restitution: 0, density: .02, frictionAir: .02, slop: .02});
+      const b = Bodies.fromVertices(x, top - L * .45, [verts], {friction: .9, frictionStatic: 1.4, restitution: 0, density: .02, frictionAir: .01, slop: .02});
       const c = Matter.Vertices.centre(verts);
       b.rock = {img: k - 1, s, ax, ay, flip, cx: -c.x, cy: -c.y};
       Body.setAngle(b, deg * Math.PI / 180);
@@ -2460,7 +2460,7 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
         continue;
       }
       if (b.speed > ROCK_VMAX) Body.setVelocity(b, Vector.mult(b.velocity, ROCK_VMAX / b.speed));
-      if (Math.abs(b.angularVelocity) > .04) Body.setAngularVelocity(b, Math.sign(b.angularVelocity) * .04);
+      if (Math.abs(b.angularVelocity) > .12) Body.setAngularVelocity(b, Math.sign(b.angularVelocity) * .12);
     }
     draw();
     const awake = drag || rocks.some(b => !b.isStatic && !b.isSleeping);
