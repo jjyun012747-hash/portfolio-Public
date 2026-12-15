@@ -254,6 +254,7 @@ body.rocks #rock-labs{display:block;position:fixed;inset:0;z-index:2;pointer-eve
 .kwr>div{margin-top:calc(10 * var(--u));display:flex;flex-direction:column;gap:calc(27 * var(--u))}
 .kwr p{font-size:calc(17.01 * var(--u));line-height:1.6}
 .kwr .kk{font-family:"KoFree","Roboto",sans-serif;white-space:nowrap}
+.kwr br.mb{display:none}   /* phones only: the earlier line breaks */
 .kwr .ke{font-family:"KoFree","Roboto",sans-serif;color:rgba(0,0,0,.33);white-space:nowrap}
 
 /* Contact: three ruled rows */
@@ -304,13 +305,15 @@ body.rocks #rock-labs{display:block;position:fixed;inset:0;z-index:2;pointer-eve
   .ab-row .it small{font-size:11.7px}
   .ab-row .it.nm{gap:7px}
   .ab-row .it.nm i{height:9px}
-  .ab-r{position:static;margin:56px 0 0;gap:32px}
+  .ab-r{position:static;margin:56px 0 0;gap:32px;width:auto}
   .kwr{flex-direction:column;gap:10px}
   .kwr>b{flex:none;min-width:0;padding:0;font-size:20px;line-height:1.3}
   .kwr>div{margin:0;gap:10px}
   .kwr p{font-size:15px}
   .kwr .kk{white-space:normal;max-width:calc(var(--wm,335) * 1px)}
   .kwr .ke{white-space:normal}
+  .kwr br.mb{display:inline}
+  .kwr p{word-break:keep-all}
 
   .ct{margin:35px 20px 0;width:auto;gap:16px}
   .ct-row{height:75px;padding-top:19px;font-size:17px;line-height:37.4px}
@@ -604,14 +607,14 @@ html.mac .ag.k-nostrip .ag-strip,html.mac .ag.k-nostrip .ag-peek{display:none}
     </div>
     <div class="ab-r">
       <div class="kwr"><b>Hands-on</b><div>
-        <p class="kk" style="--wm:217">금속공예 베이스, SLA 출력과 도장, 금형 양산, 직접 제작과 촬영.<br>실물까지 만든다는 점이 가장 확실한 차별점</p>
-        <p class="ke">Rooted in metal craft: SLA printing, painting, mold production, making and shooting.<br>Making the real thing is my clearest edge.</p></div></div>
+        <p class="kk" style="--wm:217">금속공예 베이스, SLA 출력과 도장, <br class="mb">금형 양산, 직접 제작과 촬영.<br>실물까지 만든다는 점이 가장 확실한 차별점</p>
+        <p class="ke">Rooted in metal craft: SLA printing, painting,<br class="mb"> mold production, making and shooting.<br>Making the real thing is my clearest edge.</p></div></div>
       <div class="kwr"><b>Cute &amp; Odd</b><div>
         <p class="kk" style="--wm:262">POI, 벌레 이어커프, 선사시대 악기, Mutation까지 같은 결. 취향의 핵심</p>
-        <p class="ke">POI, bug ear cuff, prehistoric instrument, Mutation: one grain, the core of my taste.</p></div></div>
+        <p class="ke">POI, bug ear cuff, prehistoric instrument,<br class="mb"> Mutation: one grain, the core of my taste.</p></div></div>
       <div class="kwr"><b>Storied</b><div>
-        <p class="kk">과거로 돌아가는 매개체, 돌무더기에서 빼온 돌멩이, 선사시대 악기처럼 물건마다 작은 서사.<br>형태만이 아니라 서사를 같이 만드는 브랜딩 감각</p>
-        <p class="ke">A portal to the past, a stone from a cairn, a prehistoric instrument: small stories.<br>Branding that shapes story along with form.</p></div></div>
+        <p class="kk">과거로 돌아가는 매개체, 돌무더기에서 빼온 돌멩이, <br class="mb">선사시대 악기처럼 물건마다 작은 서사.<br>형태만이 아니라 서사를 같이 만드는 브랜딩 감각</p>
+        <p class="ke">A portal to the past, a stone from a cairn,<br class="mb"> a prehistoric instrument: small stories.<br>Branding that shapes story along with form.</p></div></div>
     </div>
   </div>
 </section>
