@@ -95,6 +95,14 @@ body.note-open .chrome{background:#fff}
 .peb{-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 .peb canvas.sh{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .12s;mix-blend-mode:multiply}button.peb{cursor:var(--cur-grab)}
 .peb.fill img{filter:grayscale(1)}   /* filler stones (no project) are always colourless */
+/* poster mode (PILE_ON): the home page is the exhibition poster — flat blue with a fine print screen, dark labels */
+body.poster{background:var(--poster)}
+body.poster .peb.fill img{filter:none}   /* the print inks already make every stone the same colour */
+body.poster::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:radial-gradient(rgba(16,36,58,.13) .8px,transparent 1.2px);background-size:3px 3px}
+body.poster .txt{color:#22324a}
+body.poster .txt b{color:#16233a;opacity:.85}
+body.poster .count{color:#22324a}
 .peb.wait{visibility:hidden;animation-play-state:paused}
 .peb.sim{transition:none}
 .peb.drag{transition:none;cursor:var(--cur-grabbing);z-index:60!important}
@@ -632,7 +640,14 @@ const PEB_WEAR = .6;     // how much the pattern is worn away in patches
 const PEB_FLECK = .35;  // dark/light mineral grains in the stone
 const PEB_GLOSS = .07;   // highlight strength (stone is mostly matte)
 const PILE_ON = true;    // home page: a pile of long slab stones like the exhibition poster (false = the old single column of round stones)
-const PILE_LUMP = 2.2;   // pile stones are lumpier than the round column pebbles (× PEB_LUMP)
+const PILE_LUMP = 1.3;   // poster stones are lumpier than the round column pebbles (× PEB_LUMP)
+const PILE_BOX = 1.6;   // how far each stone is squared off toward a block (0 = round pebble, 1 = full box)
+const PILE_BG = '#6091b2';           // the poster's blue behind the stones
+const PILE_DARK = [26, 34, 48], PILE_LIGHT = [118, 146, 168];   // the stones' two print colours (shadow navy → lit blue-grey)
+const PILE_DOT = 7;      // halftone cell (render px; the stones are drawn at PEB_RES px per layout px)
+const PILE_GRAIN = 60;   // coarse print grain on the stones
+const PILE_FLECK = .07;  // light granite flecks
+const PILE_GROW = 1.12;  // stones a little bigger than their poster box, so they touch like on the poster
 const PEB_LUMP = .035;   // how far each stone's own lumps push the control points (fraction of size)
 const PEB_RES = 2.8;   // render pixels per layout pixel
 const PEB_SUB = 8;       // mesh samples per NURBS span
@@ -659,15 +674,19 @@ const PEBBLE = (() => {
   function net(cfg){
     const src = PEB_NETS[cfg.net], out = new Float32Array(src.length);
     let s = cfg.seed * 9301 + 49297; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    const lump = PEB_LUMP * (PILE_ON ? PILE_LUMP : 1), nw = PILE_ON ? 7 : 4;   // pile stones: rougher, more broken-up slabs
+    const lump = PEB_LUMP * (PILE_ON ? PILE_LUMP : 1), nw = PILE_ON ? 5 : 4;   // poster stones: rougher, more broken-up blocks
     const waves = Array.from({length: nw}, () => {
       const d = [rnd() - .5, rnd() - .5, rnd() - .5], l = Math.hypot(...d);
-      return {d: d.map(x => x / l), f: 1.4 + rnd() * (PILE_ON ? 3.5 : 2), ph: rnd() * 6.28, a: lump * (.5 + rnd())};
+      return {d: d.map(x => x / l), f: 1.4 + rnd() * 2, ph: rnd() * 6.28, a: lump * (.5 + rnd())};
     });
     const r = a => a * Math.PI / 180, [cy, sy] = [Math.cos(r(cfg.yaw)), Math.sin(r(cfg.yaw))],
       [cr, sr] = [Math.cos(r(cfg.roll)), Math.sin(r(cfg.roll))], [ct, st] = [Math.cos(r(cfg.tilt)), Math.sin(r(cfg.tilt))];
     for (let i = 0; i < src.length; i += 3){
       let x = src[i], y = src[i + 1], z = src[i + 2];
+      if (PILE_ON){   // square the pebble off toward a block (rounded box), like the quarried stones on the poster
+        const l2 = Math.hypot(x, y, z) || 1, li = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) || 1, b = (l2 / li) ** PILE_BOX;
+        x *= b; y *= b; z *= b;
+      }
       const l = Math.hypot(x, y, z) || 1; let k = 1;
       waves.forEach(w => { k += w.a * Math.sin((x * w.d[0] + y * w.d[1] + z * w.d[2]) / l * w.f * 3.14 + w.ph); });
       x *= k; y *= k; z *= k;
@@ -1182,22 +1201,25 @@ const WORKS = [
 const byId = Object.fromEntries(WORKS.map(w => [w.id, w]));
 const COLUMN_STACK = [['bp',300,214],['auto',186,118],['dz',252,108],['ak',170,140],['24',300,282],['poi',196,136],['bug',158,116]];
 // ---- pile (like the exhibition poster): long slab stones leaning on each other instead of one column ----
-// per project, top of the pile first: [width, height, sideways offset from the centre, lean (deg)] in layout px.
-// stones are dropped from the bottom one up and land on whatever is under them (other stones or the ground)
-const PILE = {
-  bp:  [236, 78,   70,  22],
-  auto:[300, 80,  -10,  -6],
-  dz:  [250, 74,  175, -64],
-  ak:  [214, 70, -190,  66],
-  '24':[330, 96,  -15,   3],
-  poi: [246, 76,  135,  -5],
-  bug: [228, 72, -150,   6],
-};
-const PILE_FILL_W = [96, 130], PILE_FILL_ASPECT = [.3, .42], PILE_FILL_JIT = 460, PILE_FILL_ROT = 110;   // filler slabs: size, spread, lean range
-const PILE_MOB = .42;   // the pile is wide: on phones it shrinks more than the column did
-const PILE_MOB_CX = 250; // and its centre sits a little further left, so it fits beside the labels
-const PILE_FILL_EVERY = [1, 2];   // more small slabs between the projects than in the column
-const PROJECT_STACK = PILE_ON ? COLUMN_STACK.map(([id]) => [id, PILE[id][0], PILE[id][1]]) : COLUMN_STACK;
+// the stones are laid out as on the poster (587 × 716 px): [project or null for a plain stone, centre x, centre y, length, thickness, turn (deg, clockwise)]
+const POSTER_W = 587, POSTER_H = 716;
+const POSTER = [
+  // left edge: a column of blocks
+  [null,  28,  72, 112, 80,  86], [null,  30, 188, 110, 84,  92], [null,  32, 300, 104, 80,  84],
+  [null,  40, 404,  96, 84,  80], [null,  34, 498,  92, 74,  94],
+  // the figure in the middle
+  ['bp',  142, 252, 200, 72,  56], ['24', 148, 446, 205, 88,  96], ['ak',  214, 393, 176, 66,  58],
+  ['bug', 287, 494, 138, 52,  -3], ['dz',  334, 414,  96, 70,  78],
+  // the long slab on the right and its legs
+  ['auto',476, 466, 222, 78,  11], [null, 381, 568,  92, 58,  80], ['poi', 466, 550, 124, 66,  76],
+  [null, 570, 655, 116, 70,  66],
+  // lying across the bottom
+  [null, 130, 571, 232, 56, -11], [null,  52, 632, 116, 74, -24], [null, 190, 662, 154, 76,  70],
+  [null, 292, 642, 124, 70,  64], [null, 382, 668, 246, 70,  20], [null, 522, 692, 156, 62, -18],
+];
+const POSTER_X = 560;      // desktop: where the poster frame starts (layout px), right of the labels
+const POSTER_MOB_X = 128;  // phones: same, the frame fills the rest of the width
+const PROJECT_STACK = COLUMN_STACK;
 // ---- filler stones: small stones that belong to no project, only there for the look of the tower ----
 // going up from the bottom, one is slipped in after every FILL_EVERY projects (random each time, and only between
 // projects, never on top); every one gets its own random shape, turn, size, sideways offset and surface on each visit
@@ -1207,18 +1229,30 @@ const FILL_ASPECT = [.66, .86];  // height / width range
 const FILL_JIT = 34;            // how far left/right of the centre line it may sit (px, total range)
 const FILL_ROT = 14;            // how far it may lean (deg, total range)
 const FILL = {};
-const STACK = (() => {
+const POSE = {};   // poster mode: each stone's place on the poster
+const STACK = PILE_ON ? (() => {
+  const R = (a, b) => a + Math.random() * (b - a);
+  return POSTER.map(([pid, x, y, len, th, deg], i) => {
+    const id = pid || 'fill' + Object.keys(FILL).length;
+    if (!pid){
+      PEB_CFG[id] = {net: Math.floor(Math.random() * PEB_NETS.length), yaw: R(0, 360), roll: R(-25, 25), tilt: R(4, 20),
+        seed: 1 + i * 37, rock: Math.floor(Math.random() * 4), amt: R(.35, .9)};
+      FILL[id] = {tex: COLUMN_STACK[i % COLUMN_STACK.length][0], jit: 0, rot: deg};
+    }
+    POSE[id] = {x, y, r: deg};
+    return [id, Math.round(len * PILE_GROW), Math.round(th * PILE_GROW)];
+  }).sort((a, b) => POSE[a[0]].y - POSE[b[0]].y);   // top of the picture first, like the column
+})() : (() => {
   const up = [...PROJECT_STACK].reverse(), out = [], R = (a, b) => a + Math.random() * (b - a);
-  const FE = PILE_ON ? PILE_FILL_EVERY : FILL_EVERY;
+  const FE = FILL_EVERY;
   let next = Math.round(R(FE[0] - .49, FE[1] + .49)), n = 0;
   up.forEach((s, i) => {
     out.push(s);
     if (++n < next || i === up.length - 1) return;
-    const id = 'fill' + Object.keys(FILL).length, w = Math.round(R(...(PILE_ON ? PILE_FILL_W : FILL_W))), h = Math.round(w * R(...(PILE_ON ? PILE_FILL_ASPECT : FILL_ASPECT)));
+    const id = 'fill' + Object.keys(FILL).length, w = Math.round(R(...FILL_W)), h = Math.round(w * R(...FILL_ASPECT));
     PEB_CFG[id] = {net: Math.floor(Math.random() * PEB_NETS.length), yaw: R(0, 360), roll: R(-25, 25), tilt: R(4, 20),
       seed: 1 + Math.floor(Math.random() * 997), rock: Math.floor(Math.random() * 4), amt: R(.35, .9)};
-    FILL[id] = {tex: PROJECT_STACK[Math.floor(Math.random() * PROJECT_STACK.length)][0],
-      jit: (Math.random() - .5) * (PILE_ON ? PILE_FILL_JIT : FILL_JIT), rot: (Math.random() - .5) * (PILE_ON ? PILE_FILL_ROT : FILL_ROT)};
+    FILL[id] = {tex: PROJECT_STACK[Math.floor(Math.random() * PROJECT_STACK.length)][0], jit: (Math.random() - .5) * FILL_JIT, rot: (Math.random() - .5) * FILL_ROT};
     out.push([id, w, h]);
     n = 0; next = Math.round(R(FE[0] - .49, FE[1] + .49));
   });
@@ -1230,7 +1264,7 @@ const LAYOUT = {
 };
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const SHAPE = {}; WORKS.forEach(w => { const a = 40 + rnd()*20, c = 42 + rnd()*16; SHAPE[w.id] = `${a|0}% ${100-a|0}% ${c|0}% ${100-c|0}% / ${c|0}% ${a|0}% ${100-a|0}% ${100-c|0}%`; });
-const ROT = STACK.map(([id]) => FILL[id] ? FILL[id].rot : PILE_ON ? PILE[id][3] : (rnd() - .5) * 5);
+const ROT = STACK.map(([id]) => PILE_ON ? POSE[id].r : FILL[id] ? FILL[id].rot : (rnd() - .5) * 5);
 // ---- stone tower physics (tunable) ----
 const PHYS_G = 8500;       // gravity, px/s² (higher = heavier, quicker drop)
 const PHYS_BOUNCE = .04;   // how much a stone bounces when it lands (stone barely bounces)
@@ -1254,7 +1288,7 @@ const D2R = Math.PI / 180, SHAPES = {};
 let FLOOR = 0;
 const worldCircles = (c, x, y, a) => { const cs = Math.cos(a), sn = Math.sin(a);
   return c.map(([cx, cy, r]) => [x + cx * cs - cy * sn, y + cx * sn + cy * cs, r]); };
-const JIT = STACK.map(([id]) => FILL[id] ? FILL[id].jit : PILE_ON ? PILE[id][2] : (rnd() - .5) * 6);
+const JIT = STACK.map(([id]) => PILE_ON ? 0 : FILL[id] ? FILL[id].jit : (rnd() - .5) * 6);
 
 const $ = s => document.querySelector(s);
 const stage = $('#stage'), info = $('#info'), tag = $('#tag'), ghost = $('#ghost'), dot = $('#dot'), svg = null, line = null;
@@ -1356,14 +1390,37 @@ function occlusion(){
     el.style.webkitMaskImage = el.style.maskImage = MASK[id] || '';
   });
 }
+// poster mode: every stone goes exactly where it is on the poster (scaled to fit the height, or the width on phones);
+// what it rests on = the stone under it whose outline its bottom edge meets (none = the ground)
+function posterLayout(mob){
+  const s = mob ? (L.W - POSTER_MOB_X - 4) / POSTER_W : (L.y1 - L.y0) / POSTER_H;
+  const fx = mob ? POSTER_MOB_X : POSTER_X, fy = L.y0 + ((L.y1 - L.y0) - POSTER_H * s) / 2;
+  const ext = p => { const c = Math.abs(Math.cos(p.r * D2R)), n = Math.abs(Math.sin(p.r * D2R)); return [p.w / 2 * c + p.h / 2 * n, p.w / 2 * n + p.h / 2 * c]; };
+  STACK.forEach(([id, w0, h0]) => {
+    const q = POSE[id], p = POS[id] = {x: fx + q.x * s, y: fy + q.y * s, w: w0 * s, h: h0 * s, r: q.r, f: s, sup: null};
+    const S = SHAPES[id] ||= PEBBLE.outline(id, w0, h0);
+    p.c = S.map(([cx, cy, r]) => [cx * s, cy * s, r * s]);
+    [p.ex, p.ey] = ext(p);
+  });
+  STACK.forEach(([id]) => {
+    const p = POS[id], bot = p.y + p.ey; let best = null, gap = 14 * s;
+    STACK.forEach(([J]) => {
+      if (J === id) return; const q = POS[J];
+      if (q.y <= p.y || Math.abs(q.x - p.x) > p.ex + q.ex * .8) return;   // must be lower, and under it
+      const d = Math.abs((q.y - q.ey) - bot); if (d < gap){ gap = d; best = J; }
+    });
+    p.sup = best; p.pv = [p.x, bot];
+  });
+  FLOOR = fy + POSTER_H * s;
+}
 function layout(){
   const vw = innerWidth, vh = innerHeight;
   const base = (vw < 700 || vw / vh < .8) ? LAYOUT.mob : LAYOUT.desk, mob = base === LAYOUT.mob;
   const OV = 12, total = STACK.reduce((t, [, , h]) => t + h, 0) - OV * (STACK.length - 1);
-  const k = Math.min(1, Math.max(STACK_MIN_SCALE, (base.y1 - base.y0) / total));
+  const k = PILE_ON ? 1 : Math.min(1, Math.max(STACK_MIN_SCALE, (base.y1 - base.y0) / total));
   // too many stones to fit at STACK_MIN_SCALE: the stage gets taller by the overflow (the stack still rests on the
-  // same floor), and the page scrolls so the upper stones can be reached
-  const extra = Math.max(0, Math.ceil(total * k - (base.y1 - base.y0)));
+  // same floor), and the page scrolls so the upper stones can be reached (the poster always fits)
+  const extra = PILE_ON ? 0 : Math.max(0, Math.ceil(total * k - (base.y1 - base.y0)));
   L = extra ? {...base, H: base.H + extra, y1: base.y1 + extra} : base;
   scale = Math.min(vw / base.W, vh / base.H);
   stage.style.width = L.W+'px'; stage.style.height = L.H+'px';
@@ -1380,11 +1437,12 @@ function layout(){
   let tmin = 0;
   // stack from the bottom: the stones are solids, so lower each one until its 3D underside meets the 3D top
   // of the stones already placed (height maps over the ground plane x × depth), not where their outlines meet
+  if (PILE_ON) posterLayout(mob); else {
   const top = new Map(), owner = new Map(), CELL = 2, key = (a, b) => a * 65536 + b;   // ground cell → highest surface placed so far, and whose it is
-  const fm = mob ? (PILE_ON ? PILE_MOB : .82) : 1;
+  const fm = mob ? .82 : 1;
   for (let i = STACK.length - 1; i >= 0; i--){
     const [id, w0, h0] = STACK[i], f = k * fm, w = w0 * f, h = h0 * f;
-    const p = POS[id] = {x:(PILE_ON && mob ? PILE_MOB_CX : L.cx) + JIT[i] * fm, y:0, w, h, r:ROT[i], f, sup:null};
+    const p = POS[id] = {x:L.cx + JIT[i] * fm, y:0, w, h, r:ROT[i], f, sup:null};
     const S = SHAPES[id] ||= PEBBLE.outline(id, w0, h0);
     p.c = S.map(([cx, cy, r]) => [cx * f, cy * f, r * f]);
     const B = rast(solid(id, p, 0), 0, 2, 1, CELL, 1);        // underside: lowest point over each ground cell
@@ -1405,6 +1463,7 @@ function layout(){
   const shift = L.y0 + ((L.y1 - L.y0) - (0 - topY)) / 2 - topY;
   STACK.forEach(([id]) => { POS[id].y += shift; POS[id].pv[1] += shift; });
   FLOOR = shift;
+  }
   occlusion();
   STACK.forEach(([id], i) => {
     const p = POS[id], {w, h} = p;
@@ -1415,7 +1474,8 @@ function layout(){
   // labels down the left, in the order their stones sit from the top (a pile is not one column)
   STACK.filter(([id]) => txts[id]).map(([id]) => id).sort((a, b) => POS[a].y - POS[b].y).forEach(id => {
     const p = POS[id], t = txts[id];
-    t.style.setProperty('--tw', L.txt.w+'px'); t.style.left = L.txt.x+'px'; const ty = Math.max(p.y - p.h * .5 + (mob ? 0 : 6), tmin); t.style.top = ty+'px'; tmin = ty + (mob ? 52 : 76);
+    if (PILE_ON && !tmin) tmin = L.y0 + (L.y1 - L.y0 - 6 * (mob ? 52 : 76)) / 2 - 20;   // poster: the list sits centred beside the picture
+    t.style.setProperty('--tw', L.txt.w+'px'); t.style.left = L.txt.x+'px'; const ty = PILE_ON ? tmin : Math.max(p.y - p.h * .5 + (mob ? 0 : 6), tmin); t.style.top = ty+'px'; tmin = ty + (mob ? 52 : 76);
     t.querySelector('.r').hidden = true;   // same label as on mobile: number, name, subtitle
   });
   kw.style.setProperty('--tw', L.txt.w+'px'); kw.style.left = L.txt.x+'px'; kw.style.top = (L.y1 - 46)+'px'; kw.hidden = true;
@@ -2071,6 +2131,7 @@ addEventListener('keydown', e => {
 });
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 80); });
 
+if (PILE_ON){ document.body.classList.add('poster'); document.body.style.setProperty('--poster', PILE_BG); }
 layout();
 route();
 
@@ -2079,9 +2140,37 @@ route();
 Object.values(els).forEach(el => el.classList.add('wait'));
 const reveal = () => Object.values(els).forEach(el => el.classList.remove('wait'));
 setTimeout(reveal, 4000);
-PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-${tex(id)}.webp`), color: A(`img/col-${tex(id)}${FILL[id] ? '' : '-color'}.webp`)})), r => {
+// poster mode: the rendered stone is reprinted in two inks (navy → blue-grey) as a coarse halftone with print grain,
+// done once per stone on a canvas (nothing runs per frame)
+function posterize(src){
+  return new Promise(ok => {
+    const im = new Image();
+    im.onload = () => {
+      const W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+      const D = g.getImageData(0, 0, W, H), d = D.data, cs = Math.cos(.785), sn = Math.sin(.785), [dr, dg, db] = PILE_DARK, [lr, lg, lb] = PILE_LIGHT;
+      let seed = 7; const rn = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+        const i = (y * W + x) * 4; if (!d[i + 3]) continue;
+        let v = (.3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2]) / 255;
+        v = Math.min(1, Math.max(0, (v - .42) * 1.7 + .42));                          // harder contrast, like a cheap print
+        const u = (x * cs + y * sn) / PILE_DOT, w = (-x * sn + y * cs) / PILE_DOT;     // 45° screen
+        const du = u - Math.floor(u) - .5, dw = w - Math.floor(w) - .5, r = Math.hypot(du, dw) / .7071;
+        const ink = r < Math.sqrt(1 - v) ? 1 : 0;                                      // darker = bigger dot
+        let t = ink ? v * .35 : .55 + v * .45;
+        t += (rn() - .5) * PILE_GRAIN / 255 * 2;
+        if (rn() < PILE_FLECK * (.3 + v)) t = Math.min(1, t + .35 + rn() * .3);         // light mineral flecks, as on granite
+        t = Math.min(1, Math.max(0, t));
+        d[i] = dr + (lr - dr) * t; d[i + 1] = dg + (lg - dg) * t; d[i + 2] = db + (lb - db) * t;
+      }
+      g.putImageData(D, 0, 0); ok(c.toDataURL());
+    };
+    im.onerror = () => ok(src); im.src = src;
+  });
+}
+PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-${tex(id)}.webp`), color: A(`img/col-${tex(id)}${FILL[id] ? '' : '-color'}.webp`)})), async r => {
     const [a, b] = els[r.id].querySelectorAll('img');
-    if (r.base) a.src = r.base; if (r.color) b.src = r.color;
+    if (r.base) a.src = PILE_ON ? await posterize(r.base) : r.base; if (r.color) b.src = r.color;
     a.decode().catch(() => {}).finally(() => els[r.id].classList.remove('wait'));
   })
   .then(() => drawShadows())
