@@ -111,22 +111,6 @@ html[lang="en"] .head small{font-size:13px;font-style:normal;color:inherit}
 .peb{-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 .peb canvas.sh{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .12s;mix-blend-mode:multiply}button.peb{cursor:var(--cur-grab)}
 .peb.fill img{filter:grayscale(1)}   /* filler stones (no project) are always colourless */
-/* ROCKS: the home page is one canvas of drawn rocks piled up across the whole screen (no labels beside it) */
-#rocks{display:none}
-body.rocks #rocks{display:block;position:fixed;inset:0;width:100%;height:100%;z-index:1;touch-action:none}
-body.rocks .stage,body.rocks .count{display:none}
-body.rocks.tall{overflow:hidden}
-#rock-tip{position:fixed;z-index:2;pointer-events:none;font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap;
-  background:#fff;padding:2px 6px;opacity:0;transition:opacity .15s;transform:translate(14px,-50%)}
-#rock-tip.on{opacity:1}
-/* numbered labels down the left, as on the original home page (one per project rock, at its height) */
-#rock-labs{display:none}
-body.rocks #rock-labs{display:block;position:fixed;inset:0;z-index:2;pointer-events:none}
-#rock-labs .txt{pointer-events:auto}
-#rock-labs .txt b{font-weight:500}
-#rock-labs .txt.hl,#rock-labs .txt:hover{color:var(--ink)}
-#rock-labs .txt.hl b,#rock-labs .txt:hover b{font-weight:800;opacity:1}
-@media (min-width:701px){#rock-labs .txt{font-size:13px}#rock-labs .txt b{font-size:16px}#rock-labs .txt .m{font-size:12px}}
 .peb.wait{visibility:hidden;animation-play-state:paused}
 .peb.sim{transition:none}
 .peb.drag{transition:none;cursor:var(--cur-grabbing);z-index:60!important}
@@ -565,7 +549,6 @@ html.mac .ag.k-nostrip .ag-strip,html.mac .ag.k-nostrip .ag-peek{display:none}
   </nav>
 </header>
 <div class="count" id="count">(07 objects)</div>
-<canvas id="rocks" aria-label="돌 더미"></canvas><div id="rock-tip"></div><div id="rock-labs"></div>
 
 <main class="stage" id="stage" aria-label="작업 돌기둥">
   <div class="head" id="head"><p>돌을 하나 집어서 빼 보세요</p><small>pull a stone out to open it</small></div>
@@ -668,16 +651,6 @@ const PEB_INK = .78;     // how strongly the halftone pattern soaks into the sto
 const PEB_WEAR = .6;     // how much the pattern is worn away in patches
 const PEB_FLECK = .35;  // dark/light mineral grains in the stone
 const PEB_GLOSS = .07;   // highlight strength (stone is mostly matte)
-const ROCKS = true;      // home page: flat drawn rocks piled up on white, filling the screen (false = the 3D stones below)
-const PILE_ON = false;   // home page: a pile of long slab stones like the exhibition poster (false = the old single column of round stones)
-const PILE_LUMP = 1.3;   // poster stones are lumpier than the round column pebbles (× PEB_LUMP)
-const PILE_BOX = 1.6;   // how far each stone is squared off toward a block (0 = round pebble, 1 = full box)
-const PILE_BG = '#6091b2';           // the poster's blue behind the stones
-const PILE_DARK = [26, 34, 48], PILE_LIGHT = [118, 146, 168];   // the stones' two print colours (shadow navy → lit blue-grey)
-const PILE_DOT = 7;      // halftone cell (render px; the stones are drawn at PEB_RES px per layout px)
-const PILE_GRAIN = 60;   // coarse print grain on the stones
-const PILE_FLECK = .07;  // light granite flecks
-const PILE_GROW = 1.12;  // stones a little bigger than their poster box, so they touch like on the poster
 const PEB_LUMP = .035;   // how far each stone's own lumps push the control points (fraction of size)
 const PEB_RES = 2.8;   // render pixels per layout pixel
 const PEB_SUB = 8;       // mesh samples per NURBS span
@@ -704,19 +677,14 @@ const PEBBLE = (() => {
   function net(cfg){
     const src = PEB_NETS[cfg.net], out = new Float32Array(src.length);
     let s = cfg.seed * 9301 + 49297; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    const lump = PEB_LUMP * (PILE_ON ? PILE_LUMP : 1), nw = PILE_ON ? 5 : 4;   // poster stones: rougher, more broken-up blocks
-    const waves = Array.from({length: nw}, () => {
+    const waves = Array.from({length: 4}, () => {
       const d = [rnd() - .5, rnd() - .5, rnd() - .5], l = Math.hypot(...d);
-      return {d: d.map(x => x / l), f: 1.4 + rnd() * 2, ph: rnd() * 6.28, a: lump * (.5 + rnd())};
+      return {d: d.map(x => x / l), f: 1.4 + rnd() * 2, ph: rnd() * 6.28, a: PEB_LUMP * (.5 + rnd())};
     });
     const r = a => a * Math.PI / 180, [cy, sy] = [Math.cos(r(cfg.yaw)), Math.sin(r(cfg.yaw))],
       [cr, sr] = [Math.cos(r(cfg.roll)), Math.sin(r(cfg.roll))], [ct, st] = [Math.cos(r(cfg.tilt)), Math.sin(r(cfg.tilt))];
     for (let i = 0; i < src.length; i += 3){
       let x = src[i], y = src[i + 1], z = src[i + 2];
-      if (PILE_ON){   // square the pebble off toward a block (rounded box), like the quarried stones on the poster
-        const l2 = Math.hypot(x, y, z) || 1, li = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) || 1, b = (l2 / li) ** PILE_BOX;
-        x *= b; y *= b; z *= b;
-      }
       const l = Math.hypot(x, y, z) || 1; let k = 1;
       waves.forEach(w => { k += w.a * Math.sin((x * w.d[0] + y * w.d[1] + z * w.d[2]) / l * w.f * 3.14 + w.ph); });
       x *= k; y *= k; z *= k;
@@ -1229,27 +1197,7 @@ const WORKS = [
           {imgs:['bug-ear1','bug-ear2'], note:'착용 컷'}]},
 ];
 const byId = Object.fromEntries(WORKS.map(w => [w.id, w]));
-const COLUMN_STACK = [['bp',300,214],['auto',186,118],['dz',252,108],['ak',170,140],['24',300,282],['poi',196,136],['bug',158,116]];
-// ---- pile (like the exhibition poster): long slab stones leaning on each other instead of one column ----
-// the stones are laid out as on the poster (587 × 716 px): [project or null for a plain stone, centre x, centre y, length, thickness, turn (deg, clockwise)]
-const POSTER_W = 587, POSTER_H = 716;
-const POSTER = [
-  // left edge: a column of blocks
-  [null,  28,  72, 112, 80,  86], [null,  30, 188, 110, 84,  92], [null,  32, 300, 104, 80,  84],
-  [null,  40, 404,  96, 84,  80], [null,  34, 498,  92, 74,  94],
-  // the figure in the middle
-  ['bp',  142, 252, 200, 72,  56], ['24', 148, 446, 205, 88,  96], ['ak',  214, 393, 176, 66,  58],
-  ['bug', 287, 494, 138, 52,  -3], ['dz',  334, 414,  96, 70,  78],
-  // the long slab on the right and its legs
-  ['auto',476, 466, 222, 78,  11], [null, 381, 568,  92, 58,  80], ['poi', 466, 550, 124, 66,  76],
-  [null, 570, 655, 116, 70,  66],
-  // lying across the bottom
-  [null, 130, 571, 232, 56, -11], [null,  52, 632, 116, 74, -24], [null, 190, 662, 154, 76,  70],
-  [null, 292, 642, 124, 70,  64], [null, 382, 668, 246, 70,  20], [null, 522, 692, 156, 62, -18],
-];
-const POSTER_X = 560;      // desktop: where the poster frame starts (layout px), right of the labels
-const POSTER_MOB_X = 128;  // phones: same, the frame fills the rest of the width
-const PROJECT_STACK = COLUMN_STACK;
+const PROJECT_STACK = [['bp',300,214],['auto',186,118],['dz',252,108],['ak',170,140],['24',300,282],['poi',196,136],['bug',158,116]];
 // ---- filler stones: small stones that belong to no project, only there for the look of the tower ----
 // going up from the bottom, one is slipped in after every FILL_EVERY projects (random each time, and only between
 // projects, never on top); every one gets its own random shape, turn, size, sideways offset and surface on each visit
@@ -1259,23 +1207,9 @@ const FILL_ASPECT = [.66, .86];  // height / width range
 const FILL_JIT = 34;            // how far left/right of the centre line it may sit (px, total range)
 const FILL_ROT = 14;            // how far it may lean (deg, total range)
 const FILL = {};
-const POSE = {};   // poster mode: each stone's place on the poster
-const STACK = PILE_ON ? (() => {
-  const R = (a, b) => a + Math.random() * (b - a);
-  return POSTER.map(([pid, x, y, len, th, deg], i) => {
-    const id = pid || 'fill' + Object.keys(FILL).length;
-    if (!pid){
-      PEB_CFG[id] = {net: Math.floor(Math.random() * PEB_NETS.length), yaw: R(0, 360), roll: R(-25, 25), tilt: R(4, 20),
-        seed: 1 + i * 37, rock: Math.floor(Math.random() * 4), amt: R(.35, .9)};
-      FILL[id] = {tex: COLUMN_STACK[i % COLUMN_STACK.length][0], jit: 0, rot: deg};
-    }
-    POSE[id] = {x, y, r: deg};
-    return [id, Math.round(len * PILE_GROW), Math.round(th * PILE_GROW)];
-  }).sort((a, b) => POSE[a[0]].y - POSE[b[0]].y);   // top of the picture first, like the column
-})() : (() => {
+const STACK = (() => {
   const up = [...PROJECT_STACK].reverse(), out = [], R = (a, b) => a + Math.random() * (b - a);
-  const FE = FILL_EVERY;
-  let next = Math.round(R(FE[0] - .49, FE[1] + .49)), n = 0;
+  let next = Math.round(R(FILL_EVERY[0] - .49, FILL_EVERY[1] + .49)), n = 0;
   up.forEach((s, i) => {
     out.push(s);
     if (++n < next || i === up.length - 1) return;
@@ -1284,7 +1218,7 @@ const STACK = PILE_ON ? (() => {
       seed: 1 + Math.floor(Math.random() * 997), rock: Math.floor(Math.random() * 4), amt: R(.35, .9)};
     FILL[id] = {tex: PROJECT_STACK[Math.floor(Math.random() * PROJECT_STACK.length)][0], jit: (Math.random() - .5) * FILL_JIT, rot: (Math.random() - .5) * FILL_ROT};
     out.push([id, w, h]);
-    n = 0; next = Math.round(R(FE[0] - .49, FE[1] + .49));
+    n = 0; next = Math.round(R(FILL_EVERY[0] - .49, FILL_EVERY[1] + .49));
   });
   return out.reverse();
 })();
@@ -1294,7 +1228,7 @@ const LAYOUT = {
 };
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const SHAPE = {}; WORKS.forEach(w => { const a = 40 + rnd()*20, c = 42 + rnd()*16; SHAPE[w.id] = `${a|0}% ${100-a|0}% ${c|0}% ${100-c|0}% / ${c|0}% ${a|0}% ${100-a|0}% ${100-c|0}%`; });
-const ROT = STACK.map(([id]) => PILE_ON ? POSE[id].r : FILL[id] ? FILL[id].rot : (rnd() - .5) * 5);
+const ROT = STACK.map(([id]) => FILL[id] ? FILL[id].rot : (rnd() - .5) * 5);
 // ---- stone tower physics (tunable) ----
 const PHYS_G = 8500;       // gravity, px/s² (higher = heavier, quicker drop)
 const PHYS_BOUNCE = .04;   // how much a stone bounces when it lands (stone barely bounces)
@@ -1318,7 +1252,7 @@ const D2R = Math.PI / 180, SHAPES = {};
 let FLOOR = 0;
 const worldCircles = (c, x, y, a) => { const cs = Math.cos(a), sn = Math.sin(a);
   return c.map(([cx, cy, r]) => [x + cx * cs - cy * sn, y + cx * sn + cy * cs, r]); };
-const JIT = STACK.map(([id]) => PILE_ON ? 0 : FILL[id] ? FILL[id].jit : (rnd() - .5) * 6);
+const JIT = STACK.map(([id]) => FILL[id] ? FILL[id].jit : (rnd() - .5) * 6);
 
 const $ = s => document.querySelector(s);
 const stage = $('#stage'), info = $('#info'), tag = $('#tag'), ghost = $('#ghost'), dot = $('#dot'), svg = null, line = null;
@@ -1394,15 +1328,14 @@ function occlusion(){
   STACK.forEach(([id], i) => {
     const el = els[id]; MASK[id] = '';
     if (i){
-      const ups = STACK.slice(0, i).map(([J]) => J), p = POS[id], SS = 2, W = Math.ceil(p.w * SS), H = Math.ceil(p.h * SS);   // stones drawn under this one
+      const up = STACK[i - 1][0], p = POS[id], SS = 2, W = Math.ceil(p.w * SS), H = Math.ceil(p.h * SS);
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       const g = cv.getContext('2d'), im = g.createImageData(W, H), d = im.data;
       const cs = Math.cos(p.r * D2R), sn = Math.sin(p.r * D2R), C = new Uint8Array(W * H); let cut = false;
       for (let py = 0; py < H; py++) for (let px = 0; px < W; px++){
         const lx = (px + .5) / SS - p.w / 2, ly = (py + .5) / SS - p.h / 2, wx = p.x + lx * cs - ly * sn, wy = p.y + lx * sn + ly * cs;
-        const me = look(FD[id], wx, wy); let them = -Infinity;
-        for (const J of ups){ const z = look(FD[J], wx, wy); if (z > them) them = z; }
-        C[py * W + px] = them > me ? 2 : me === -Infinity ? 1 : 0;   // 2 = another stone is in front, 1 = nothing of this stone here
+        const me = look(FD[id], wx, wy), them = look(FD[up], wx, wy);
+        C[py * W + px] = them > me ? 2 : me === -Infinity ? 1 : 0;   // 2 = the stone above is in front, 1 = nothing of this stone here
       }
       // shrink the cut by 1px so the soft edge of the stone above still has this stone behind it (no bright seam)
       for (let py = 0; py < H; py++) for (let px = 0; px < W; px++){
@@ -1420,37 +1353,14 @@ function occlusion(){
     el.style.webkitMaskImage = el.style.maskImage = MASK[id] || '';
   });
 }
-// poster mode: every stone goes exactly where it is on the poster (scaled to fit the height, or the width on phones);
-// what it rests on = the stone under it whose outline its bottom edge meets (none = the ground)
-function posterLayout(mob){
-  const s = mob ? (L.W - POSTER_MOB_X - 4) / POSTER_W : (L.y1 - L.y0) / POSTER_H;
-  const fx = mob ? POSTER_MOB_X : POSTER_X, fy = L.y0 + ((L.y1 - L.y0) - POSTER_H * s) / 2;
-  const ext = p => { const c = Math.abs(Math.cos(p.r * D2R)), n = Math.abs(Math.sin(p.r * D2R)); return [p.w / 2 * c + p.h / 2 * n, p.w / 2 * n + p.h / 2 * c]; };
-  STACK.forEach(([id, w0, h0]) => {
-    const q = POSE[id], p = POS[id] = {x: fx + q.x * s, y: fy + q.y * s, w: w0 * s, h: h0 * s, r: q.r, f: s, sup: null};
-    const S = SHAPES[id] ||= PEBBLE.outline(id, w0, h0);
-    p.c = S.map(([cx, cy, r]) => [cx * s, cy * s, r * s]);
-    [p.ex, p.ey] = ext(p);
-  });
-  STACK.forEach(([id]) => {
-    const p = POS[id], bot = p.y + p.ey; let best = null, gap = 14 * s;
-    STACK.forEach(([J]) => {
-      if (J === id) return; const q = POS[J];
-      if (q.y <= p.y || Math.abs(q.x - p.x) > p.ex + q.ex * .8) return;   // must be lower, and under it
-      const d = Math.abs((q.y - q.ey) - bot); if (d < gap){ gap = d; best = J; }
-    });
-    p.sup = best; p.pv = [p.x, bot];
-  });
-  FLOOR = fy + POSTER_H * s;
-}
 function layout(){
   const vw = innerWidth, vh = innerHeight;
   const base = (vw < 700 || vw / vh < .8) ? LAYOUT.mob : LAYOUT.desk, mob = base === LAYOUT.mob;
   const OV = 12, total = STACK.reduce((t, [, , h]) => t + h, 0) - OV * (STACK.length - 1);
-  const k = PILE_ON ? 1 : Math.min(1, Math.max(STACK_MIN_SCALE, (base.y1 - base.y0) / total));
+  const k = Math.min(1, Math.max(STACK_MIN_SCALE, (base.y1 - base.y0) / total));
   // too many stones to fit at STACK_MIN_SCALE: the stage gets taller by the overflow (the stack still rests on the
-  // same floor), and the page scrolls so the upper stones can be reached (the poster always fits)
-  const extra = PILE_ON ? 0 : Math.max(0, Math.ceil(total * k - (base.y1 - base.y0)));
+  // same floor), and the page scrolls so the upper stones can be reached
+  const extra = Math.max(0, Math.ceil(total * k - (base.y1 - base.y0)));
   L = extra ? {...base, H: base.H + extra, y1: base.y1 + extra} : base;
   scale = Math.min(vw / base.W, vh / base.H);
   stage.style.width = L.W+'px'; stage.style.height = L.H+'px';
@@ -1467,46 +1377,43 @@ function layout(){
   let tmin = 0;
   // stack from the bottom: the stones are solids, so lower each one until its 3D underside meets the 3D top
   // of the stones already placed (height maps over the ground plane x × depth), not where their outlines meet
-  if (PILE_ON) posterLayout(mob); else {
-  const top = new Map(), owner = new Map(), CELL = 2, key = (a, b) => a * 65536 + b;   // ground cell → highest surface placed so far, and whose it is
-  const fm = mob ? .82 : 1;
+  const top = new Map(), CELL = 2, key = (a, b) => a * 65536 + b;   // ground cell → highest surface placed so far
   for (let i = STACK.length - 1; i >= 0; i--){
-    const [id, w0, h0] = STACK[i], f = k * fm, w = w0 * f, h = h0 * f;
-    const p = POS[id] = {x:L.cx + JIT[i] * fm, y:0, w, h, r:ROT[i], f, sup:null};
+    const [id, w0, h0] = STACK[i], f = k * (mob ? .82 : 1), w = w0 * f, h = h0 * f;
+    const p = POS[id] = {x:L.cx + JIT[i], y:0, w, h, r:ROT[i], f};
     const S = SHAPES[id] ||= PEBBLE.outline(id, w0, h0);
     p.c = S.map(([cx, cy, r]) => [cx * f, cy * f, r * f]);
     const B = rast(solid(id, p, 0), 0, 2, 1, CELL, 1);        // underside: lowest point over each ground cell
     let y = Infinity, best = null;
     for (let b = 0; b < B.H; b++) for (let a = 0; a < B.W; a++){
       const v = B.D[b * B.W + a]; if (v === -Infinity) continue;
-      const kk = key(a + B.ox, b + B.oy), t = top.has(kk) ? top.get(kk) : (PILE_ON || i === STACK.length - 1 ? 0 : null);
-      if (t != null && t - v - STACK_SINK < y){ y = t - v - STACK_SINK; best = [(a + B.ox) * CELL, v]; p.sup = owner.get(kk) || null; }
+      const kk = key(a + B.ox, b + B.oy), t = top.has(kk) ? top.get(kk) : (i === STACK.length - 1 ? 0 : null);
+      if (t != null && t - v - STACK_SINK < y){ y = t - v - STACK_SINK; best = [(a + B.ox) * CELL, v]; }
     }
-    p.y = y; p.pv = [best[0], y + best[1]];                 // the point it touches (and rocks on); p.sup = the stone it rests on (null = ground)
+    p.y = y; p.pv = [best[0], y + best[1]];                 // the point it touches (and rocks on)
     const T = rast(solid(id, p, y), 0, 2, 1, CELL, -1);       // its top surface, for the next stone
     for (let b = 0; b < T.H; b++) for (let a = 0; a < T.W; a++){
       const v = T.D[b * T.W + a]; if (v === -Infinity) continue;
-      const kk = key(a + T.ox, b + T.oy); if (!(top.get(kk) <= -v)){ top.set(kk, -v); owner.set(kk, id); }
+      const kk = key(a + T.ox, b + T.oy); if (!(top.get(kk) <= -v)) top.set(kk, -v);
     }
   }
   const topY = Math.min(...STACK.map(([id]) => POS[id].y - POS[id].h / 2));
   const shift = L.y0 + ((L.y1 - L.y0) - (0 - topY)) / 2 - topY;
   STACK.forEach(([id]) => { POS[id].y += shift; POS[id].pv[1] += shift; });
   FLOOR = shift;
-  }
   occlusion();
+  const pts = [];
   STACK.forEach(([id], i) => {
     const p = POS[id], {w, h} = p;
     const el = els[id];
     el.style.width = w+'px'; el.style.height = h+'px'; el.style.setProperty('--r', p.r+'deg'); el.style.zIndex = 2 + i;
     place(id, p.x, p.y);
-  });
-  // labels down the left, in the order their stones sit from the top (a pile is not one column)
-  STACK.filter(([id]) => txts[id]).map(([id]) => id).sort((a, b) => POS[a].y - POS[b].y).forEach(id => {
-    const p = POS[id], t = txts[id];
-    if (PILE_ON && !tmin) tmin = L.y0 + (L.y1 - L.y0 - 6 * (mob ? 52 : 76)) / 2 - 20;   // poster: the list sits centred beside the picture
-    t.style.setProperty('--tw', L.txt.w+'px'); t.style.left = L.txt.x+'px'; const ty = PILE_ON ? tmin : Math.max(p.y - p.h * .5 + (mob ? 0 : 6), tmin); t.style.top = ty+'px'; tmin = ty + (mob ? 52 : 76);
+    const t = txts[id];
+    if (t){
+    t.style.setProperty('--tw', L.txt.w+'px'); t.style.left = L.txt.x+'px'; const ty = Math.max(p.y - h * .5 + (mob ? 0 : 6), tmin); t.style.top = ty+'px'; tmin = ty + (mob ? 52 : 76);
     t.querySelector('.r').hidden = true;   // same label as on mobile: number, name, subtitle
+    }
+    pts.push([L.cx + JIT[i] * .4, p.y - h * .46], [L.cx + JIT[i] * .4 + 1, p.y + h * .46]);
   });
   kw.style.setProperty('--tw', L.txt.w+'px'); kw.style.left = L.txt.x+'px'; kw.style.top = (L.y1 - 46)+'px'; kw.hidden = true;
   const blk = POS.bp;
@@ -1535,12 +1442,12 @@ function rockTick(now){
   const dt = ROCK.last ? Math.min(1 / 30, (now - ROCK.last) / 1000) : 1 / 60; ROCK.last = now;
   const n = STACK.length, h = dt / 4; let alive = false;
   for (let s = 0; s < 4; s++){
-    const acc = {};                                // absolute angular acceleration of each stone (carried + its own)
-    for (let i = n - 1; i >= 0; i--){              // bottom first: a stone's support is always placed before it
-      const J = STACK[i][0], p = POS[J], th = ROCK.th[J] || 0, om = ROCK.om[J] || 0, below = p.sup ? acc[p.sup] || 0 : 0;
+    let accBelow = 0;                              // angular acceleration of the stone underneath (absolute)
+    for (let i = n - 1; i >= 0; i--){
+      const J = STACK[i][0], p = POS[J], th = ROCK.th[J] || 0, om = ROCK.om[J] || 0;
       const k = WOBBLE_STIFF * 150 / Math.max(p.w, p.h);       // big stones rock slower
-      const a = -k * th - WOBBLE_DAMP * om - WOBBLE_LAG * below;
-      ROCK.om[J] = om + a * h; ROCK.th[J] = th + ROCK.om[J] * h; acc[J] = below + a;
+      const a = -k * th - WOBBLE_DAMP * om - WOBBLE_LAG * accBelow;
+      ROCK.om[J] = om + a * h; ROCK.th[J] = th + ROCK.om[J] * h; accBelow += a;
     }
   }
   // pose: each stone turns about its own contact, carried by everything under it
@@ -1548,7 +1455,7 @@ function rockTick(now){
   const pose = {};
   for (let i = 0; i < n; i++){
     const J = STACK[i][0], p = POS[J]; let c = [p.x, p.y], A = 0;
-    for (let K = J; K; K = POS[K].sup){ const t = ROCK.th[K] || 0; if (t){ c = rot(c, POS[K].pv, t); A += t; } }   // itself, then every stone carrying it
+    for (let j = i; j < n; j++){ const K = STACK[j][0], t = ROCK.th[K] || 0; if (t){ c = rot(c, POS[K].pv, t); A += t; } }
     if (Math.abs(A) > 1e-5 || Math.abs(ROCK.om[J] || 0) > 1e-4) alive = true;
     pose[J] = {x: c[0], y: c[1], r: p.r + A / D2R, w: p.w, h: p.h};
     if (!els[J].classList.contains('drag')) els[J].style.transform = Math.abs(A) > 1e-5 ? baseT(J, c[0] - p.x, c[1] - p.y, A / D2R) : '';
@@ -1567,10 +1474,10 @@ function stopRock(){
 let world = null;
 function wake(id){
   if (RM.matches) return;
-  shadowsFrom(STACK.length, false);
-  const rests = J => { for (let K = POS[J].sup; K; K = POS[K].sup) if (K === id) return true; return false; };   // carried by the moved stone, directly or not
-  world = {t: 0, still: 0, ready: false, last: 0, mover: id, bodies: STACK.map(([J]) => {
-    const p = POS[J], kind = J === id ? 'kin' : rests(J) ? 'dyn' : 'fix', m = p.w * p.h;
+  const i = idx(id);
+  shadowsFrom(i, false);
+  world = {t: 0, still: 0, ready: false, last: 0, mover: id, bodies: STACK.map(([J], j) => {
+    const p = POS[J], kind = J === id ? 'kin' : j < i ? 'dyn' : 'fix', m = p.w * p.h;
     els[J].getAnimations().forEach(a => a.cancel());
     if (kind === 'dyn') els[J].classList.add('sim');
     return {id: J, kind, x: p.x, y: p.y, a: p.r * D2R, vx: 0, vy: 0, w: 0,
@@ -1673,16 +1580,15 @@ function drawShadows(pose = {}, onlyMoved = false){
   const o = {sun: SHADOW, soft: SHADOW_SOFT, ao: CONTACT_AO, aoLen: CONTACT_AO_LEN, res: SHADOW_RES};
   STACK.forEach(([id], i) => {
     const el = els[id]; let cv = el.querySelector('canvas.sh');
-    const up = STACK.find(([K]) => POS[K].sup === id)?.[0];   // a stone resting on this one casts the shadow
-    if (!up){ cv?.remove(); return; }
-    const rel = ROCK.th[up] || 0;
+    if (!i){ cv?.remove(); return; }
+    const up = STACK[i - 1][0], rel = ROCK.th[up] || 0;
     if (onlyMoved && Math.abs(rel - (SHD[id] ?? 0)) < 2e-4) return;
     if (!cv){ cv = document.createElement('canvas'); cv.className = 'sh'; el.appendChild(cv); }
     if (PEBBLE.shade(id, up, pose[id] || POS[id], pose[up] || POS[up], cv, o)) SHD[id] = rel;
   });
 }
 // while the stack is disturbed the shadows go (the stone above is no longer there); they return with the rebuild
-function shadowsFrom(i, on){ STACK.forEach(([J], j) => { if (j <= i + 1){
+function shadowsFrom(i, on){ STACK.forEach(([J], j) => { if (j && j <= i + 1){
   els[J].querySelector('canvas.sh')?.style.setProperty('opacity', on ? '' : '0');
   els[J].style.webkitMaskImage = els[J].style.maskImage = on ? MASK[J] || '' : '';     // the cut-outs only fit the resting stack
 } }); }
@@ -2170,7 +2076,6 @@ addEventListener('keydown', e => {
 });
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 80); });
 
-if (ROCKS) document.body.classList.add('rocks');   // home = the flat 2D rock pile (see ROCK_* below), not the 3D column
 layout();
 route();
 
@@ -2179,390 +2084,14 @@ route();
 Object.values(els).forEach(el => el.classList.add('wait'));
 const reveal = () => Object.values(els).forEach(el => el.classList.remove('wait'));
 setTimeout(reveal, 4000);
-// poster mode: the rendered stone is reprinted in two inks (navy → blue-grey) as a coarse halftone with print grain,
-// done once per stone on a canvas (nothing runs per frame)
-function posterize(src){
-  return new Promise(ok => {
-    const im = new Image();
-    im.onload = () => {
-      const W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
-      const g = c.getContext('2d'); g.drawImage(im, 0, 0);
-      const D = g.getImageData(0, 0, W, H), d = D.data, cs = Math.cos(.785), sn = Math.sin(.785), [dr, dg, db] = PILE_DARK, [lr, lg, lb] = PILE_LIGHT;
-      let seed = 7; const rn = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
-        const i = (y * W + x) * 4; if (!d[i + 3]) continue;
-        let v = (.3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2]) / 255;
-        v = Math.min(1, Math.max(0, (v - .42) * 1.7 + .42));                          // harder contrast, like a cheap print
-        const u = (x * cs + y * sn) / PILE_DOT, w = (-x * sn + y * cs) / PILE_DOT;     // 45° screen
-        const du = u - Math.floor(u) - .5, dw = w - Math.floor(w) - .5, r = Math.hypot(du, dw) / .7071;
-        const ink = r < Math.sqrt(1 - v) ? 1 : 0;                                      // darker = bigger dot
-        let t = ink ? v * .35 : .55 + v * .45;
-        t += (rn() - .5) * PILE_GRAIN / 255 * 2;
-        if (rn() < PILE_FLECK * (.3 + v)) t = Math.min(1, t + .35 + rn() * .3);         // light mineral flecks, as on granite
-        t = Math.min(1, Math.max(0, t));
-        d[i] = dr + (lr - dr) * t; d[i + 1] = dg + (lg - dg) * t; d[i + 2] = db + (lb - db) * t;
-      }
-      g.putImageData(D, 0, 0); ok(c.toDataURL());
-    };
-    im.onerror = () => ok(src); im.src = src;
-  });
-}
-if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-${tex(id)}.webp`), color: A(`img/col-${tex(id)}${FILL[id] ? '' : '-color'}.webp`)})), async r => {
+PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-${tex(id)}.webp`), color: A(`img/col-${tex(id)}${FILL[id] ? '' : '-color'}.webp`)})), r => {
     const [a, b] = els[r.id].querySelectorAll('img');
-    if (r.base) a.src = PILE_ON ? await posterize(r.base) : r.base; if (r.color) b.src = r.color;
+    if (r.base) a.src = r.base; if (r.color) b.src = r.color;
     a.decode().catch(() => {}).finally(() => els[r.id].classList.remove('wait'));
   })
   .then(() => drawShadows())
   .catch(err => console.warn('pebble render skipped:', err))
   .finally(reveal);
-})();
-</script>
-<script src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script>
-<script>
-/* ---------- home: a pile of halftone rocks on white (2D physics, matter.js) ----------
-   rock images: Midjourney photos, cut out + halftoned offline (img/rock-N.webp, outlines in img/rocks.json).
-   They are stacked like the exhibition poster (ROCK_LAND / ROCK_TALL), each dropped onto the rocks under it,
-   and then each one can be grabbed and thrown; seven of them open a project when clicked. */
-(() => {
-  if (!ROCKS || !window.Matter) return;
-  // the pile, like the exhibition poster: highest at the left (a column of blocks at the edge), stepping down to the
-  // right, the top of the screen left empty. [L(ong) or B(lock), x, long side, starting tilt (deg), project index],
-  // listed in drop order (bottom first). Each rock is really dropped and left to fall, roll and settle before the next
-  // one, so it ends up only where a real stone could rest. ROCK_LAND: 1920×1080 frame, ROCK_TALL: 587×716 (phones).
-  const ROCK_LAND = [
-    ['B', 110, 250, 2], ['L', 360, 450, 3], ['B', 640, 240, -2], ['L', 900, 460, -4], ['B', 1180, 230, 3],
-    ['L', 1430, 440, 5], ['B', 1700, 230, -3], ['L', 1880, 400, 2],
-    ['B', 110, 240, -2], ['L', 430, 420, 8], ['B', 640, 220, 4, 5], ['L', 840, 420, -6], ['B', 1060, 210, 2, 6], ['L', 1300, 400, 4, 1],
-    ['B', 110, 240, 3], ['B', 330, 230, -4], ['L', 560, 430, -10, 0], ['B', 770, 210, 6, 2], ['L', 990, 380, 5],
-    ['B', 110, 230, -2], ['L', 380, 420, 12, 3], ['B', 610, 210, -5],
-    ['B', 110, 220, 2], ['B', 290, 220, 5, 4], ['L', 470, 380, -14],
-  ];
-  const ROCK_TALL = [
-    ['B', 50, 118, 2], ['L', 200, 230, 3], ['B', 360, 118, -3], ['L', 500, 210, -2],
-    ['B', 50, 114, -2], ['L', 250, 210, 8, 0], ['B', 410, 110, 4, 5], ['L', 540, 180, -6, 1],
-    ['B', 50, 112, 3], ['B', 180, 118, -4, 2], ['L', 330, 200, -10, 6],
-    ['B', 50, 110, -2], ['L', 210, 196, 12, 3], ['B', 360, 104, 5],
-    ['B', 50, 106, 2], ['B', 160, 108, 5, 4],
-  ];
-  const ROCK_TOWER = true;        // true: one stone tower in the middle (below); false: the poster-like pile above
-  const ROCK_TOWER_N = 7;         // single rocks stacked on the two bottom courses
-  const ROCK_TOWER_VARY = [.92, 1.06];  // each single rock's size: × this random range
-  const ROCK_TOWER_TAPER = .55;   // the single rocks get up to this much smaller toward the top
-  // the stack, copied from the user's reference poster (frame 1000 wide, 1409 tall), bottom to top:
-  // [picture rock-N, centre x, length (long side), tilt in degrees (+ = right end down)]
-  const ROCK_POSE = [
-    [8, 595, 402, 0],     // round boulder on the ground
-    [6, 640, 100, 0],     // small stone wedged on top of it
-    [1, 509, 894, 14, .42],   // long thin slab, low on the right (5th value: thickness ×)
-    [5, 568, 480, 77],    // big stone stood upright, leaning left
-    [7, 520, 115, 0],     // small stone
-    [2, 537, 578, 17, .55],   // second slab, low on the right
-    [6, 537, 165, 85],    // little stone standing on top
-  ];
-  const ROCK_TOWER_TOP = .07;    // the top of the tower sits this far down the screen
-  const ROCK_MOB_FLOOR = .8;     // phones: the ground (foot of the tower) sits this far down the screen, not at the very bottom
-  const ROCK_TOWER_JIT = 28;     // sideways offset of each rock (px at 1920)
-  const ROCK_SIZE = 1;            // overall rock size (× the sizes above)
-  const ROCK_TALL_SIZE = 1.45;    // phones: rocks bigger, so the pile climbs about half the screen like on desktop
-  const ROCK_CORE = 1.01;         // physics outline / picture size (≥1: pictures never overlap, rocks touch only at a point - precarious)
-  const ROCK_STEP = 320;          // at most this many physics steps for each rock to come to rest
-  const ROCK_LAB_DESK = {x: .2, w: 220, gap: 76};   // labels: x (× screen width, kept left of the tower), width, min spacing
-  const ROCK_LAB_MOB = {x: 16, w: 110, gap: 52};    // phones: x in px
-  const ROCK_OPEN_MS = 900;      // after a rock is dragged and let go: wait this long (rocks fall), then open its project
-  const ROCK_BACK_WAIT = 3000;   // ms after the rocks come to rest before they go back into the tower
-  const ROCK_BACK_MS = 900;      // ms each rock takes to glide back
-  const ROCK_BACK_STAGGER = 90;  // ms between one rock starting back and the next (bottom first)
-  const ROCK_SNAP_MAX = 80;     // px: a fallen rock is lowered onto what is under it by at most this much
-  const ROCK_SINK = 1.5;       // px: each stone sits this much into the one below at the contact (just touching)
-  const ROCK_LIT_RIGHT = [4, 5, 7, 8];   // rock pictures whose dark side is on the left (mirrored so all match)
-  const ROCK_SHADOW_X = 10, ROCK_SHADOW_Y = 20, ROCK_SHADOW_BLUR = 16;   // shadow a rock casts on the rock below (light from the upper left)
-  const ROCK_CLICK_PX = 10;      // a press that moves less than this is a click (opens the project), not a drag
-  const ROCK_VMAX = 24;         // px per step: no loose rock moves faster than this (heavy: no flying)
-  const ROCK_HAND_VMAX = 16;     // px per step: the rock in hand follows the pointer no faster than this
-  const ROCK_HAND_STIFF = .06;   // how hard the hand pulls the rock (low = heavy, it lags and sways)
-  const ROCK_VARY = .1;         // each copy's width and height are stretched by up to ±10%
-  const ROCK_SHADOW = 'rgba(10,12,12,.5)';
-  const ROCK_PROJECTS = [['bp','Balanced Pour'],['auto','Automatic'],['dz','Dolmaengi'],['ak','AKGI'],['24','Semicircles'],['poi','POI'],['bug','Bug Ear Cuff']];
-  const {Engine, Bodies, Body, Composite, Query, Vector, Sleeping} = Matter;
-  const cv = document.getElementById('rocks'), g = cv.getContext('2d'), tip = document.getElementById('rock-tip');
-  let meta = [], imgs = [], engine, rocks = [], W = 0, H = 0, FLOOR = 0, dpr = 1, raf = 0, drag = null, seed = 11;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, R = (a, b) => a + rnd() * (b - a);
-
-  function build(fit = 1){
-    W = innerWidth; H = innerHeight; dpr = Math.min(2, devicePixelRatio || 1);
-    cv.width = W * dpr; cv.height = H * dpr;
-    const U = Math.max(W, H) / 1920 * ROCK_SIZE, wall = 400; FLOOR = W < 701 ? H * ROCK_MOB_FLOOR : H;
-    engine = Engine.create({enableSleeping: false}); engine.gravity.y = 2.6;   // heavy stones drop hard
-    Composite.add(engine.world, [
-      Bodies.rectangle(W / 2, FLOOR + wall / 2, W * 3, wall, {isStatic: true, friction: 1}),
-      Bodies.rectangle(-wall / 2 - 40 * U, H / 2, wall, H * 4, {isStatic: true}),
-      Bodies.rectangle(W + wall / 2 + 40 * U, H / 2, wall, H * 4, {isStatic: true}),
-    ]);
-    rocks = []; seed = 11;
-    const t0 = performance.now();
-    // the composition (ROCK_LAND on wide screens, ROCK_TALL on tall ones) gives each rock its kind, x, size and tilt;
-    // the rocks are then dropped one by one in that order and left to settle under real physics
-    // ROCK_TOWER: one stone tower in the middle, as before — rocks of varied size laid flat one on another
-    const tall = W < H * 1.25, FW = ROCK_TOWER ? 1920 : tall ? 587 : 1920, FH = ROCK_TOWER ? 1080 : tall ? 716 : 1080;
-    // phones: the labels need the left strip, so the tower stands in the space to their right
-    const LEFT = W < 701 ? ROCK_LAB_MOB.x + ROCK_LAB_MOB.w + 6 : 0, cxT = LEFT + (W - LEFT) / 2;
-    const sx = W / FW, sz = ROCK_TOWER ? Math.min(W / 1000, H / 1409) * fit :tall ? Math.min(W / FW, H / FH) * ROCK_TALL_SIZE : H / FH;
-    let plan = tall ? ROCK_TALL : ROCK_LAND;
-    if (ROCK_TOWER){
-      // a cairn: the biggest rocks side by side at the bottom, two in the next course, then one rock per course,
-      // each a little smaller than the one below (so every rock really can sit on what is under it)
-      // ROCK_POSE: the user's reference (a balanced stack), rock by rock, bottom to top
-      plan = ROCK_POSE.map(([img, x, len, deg, th]) => [img, 960 + (x - 500), len, deg, undefined, th]);
-      ROCK_PROJECTS.forEach((p, j) => { const r = plan[plan.length - 1 - j]; if (r) r[4] = j; });   // projects: the top rocks
-    }
-    const used = {L: 0, B: 0};
-    plan.forEach(([kind, x0, len, deg, pj, th]) => {
-      const fixed = typeof kind === 'number';   // a given picture, at its own proportions
-      const list = kind === 'L' ? [1, 2, 3, 4] : [5, 6, 7, 8], k = fixed ? kind : list[used[kind]++ % 4], m = meta[k - 1];
-      const L = len * sz * ROCK_SIZE, ax = fixed ? 1 : R(1 - ROCK_VARY, 1 + ROCK_VARY), ay = fixed ? (th || 1) : R(1 - ROCK_VARY, 1 + ROCK_VARY);
-      // the physics outline is a bit smaller than the picture, so neighbours overlap a little like a real pile seen
-      // from the front (stones resting in depth), instead of touching only at their corners
-      const s = L / Math.max(m.w, m.h), verts = m.poly.map(([x, y]) => ({x: x * 640 * s * ax * ROCK_CORE, y: y * 640 * s * ay * ROCK_CORE}));
-      // never mirrored: every photo is lit from the same side, so all the shading and shadows agree
-      // the photos that were lit from the right are mirrored, so every rock is lit from the left (dark side on the right)
-      const flip = ROCK_TOWER ? (ROCK_LIT_RIGHT.includes(k) ? -1 : 1) : rnd() < .5 ? -1 : 1; verts.forEach(v => v.x *= flip); if (flip < 0) verts.reverse();
-      const x = ROCK_TOWER ? cxT +(x0 - 960) * sz * ROCK_SIZE : x0 * sx, top = Math.min(FLOOR, ...rocks.filter(o => o.bounds.max.x > x - L / 2 && o.bounds.min.x < x + L / 2).map(o => o.bounds.min.y));
-      const b = Bodies.fromVertices(x, top - L * .45, [verts], {friction: .9, frictionStatic: 1.4, restitution: 0, density: .02, frictionAir: .01, slop: .02});
-      const c = Matter.Vertices.centre(verts);
-      b.rock = {img: k - 1, s, ax, ay, flip, cx: -c.x, cy: -c.y};
-      Body.setAngle(b, deg * Math.PI / 180);
-      b.keepI = b.inertia;
-      if (ROCK_TOWER) Body.setInertia(b, Infinity);   // tower: each rock is set down level on the one below (a cairn)
-      Composite.add(engine.world, b); rocks.push(b);
-      // let it (and anything it knocks) settle: until every rock has been still for 15 steps
-      for (let i = 0, still = 0; i < ROCK_STEP && still < 15; i++){
-        Engine.update(engine, 1000 / 60);
-        if (ROCK_TOWER){ Body.setPosition(b, {x, y: b.position.y}); Body.setVelocity(b, {x: 0, y: b.velocity.y}); }   // set straight down
-        still = rocks.every(r => r.isStatic || (r.speed < .08 && Math.abs(r.angularVelocity) < .002)) ? still + 1 : 0;
-      }
-      if (ROCK_TOWER){
-        Body.setVelocity(b, {x: 0, y: 0}); Body.setStatic(b, true);   // held where it was set down
-        // the physics outline is a convex hull, so it can rest on a hull edge above the real stone (looks like it floats):
-        // lower it until its picture really touches the picture below - at one point
-        const me = sil(b), below = {};
-        rocks.forEach(o => { if (o !== b) for (const [x, v] of Object.entries(sil(o))) below[x] = Math.min(below[x] ?? Infinity, v.top); });
-        let gap = Infinity;
-        for (const [x, v] of Object.entries(me)) gap = Math.min(gap, (below[x] ?? FLOOR) - v.bot);
-        gap += ROCK_SINK;   // and a hair more, so the contact reads as touching, not as a gap
-        if (isFinite(gap) && gap > 0) Body.setPosition(b, {x: b.position.x, y: b.position.y + gap});
-      }
-      if (pj != null) b.project = ROCK_PROJECTS[pj];
-    });
-    // tower too tall for the screen: build it again, smaller, so its top sits at ROCK_TOWER_TOP of the height
-    const topY = Math.min(...rocks.map(r => r.bounds.min.y));
-    // (but never so big that the bottom course is wider than the screen)
-    if (ROCK_TOWER && fit === 1){
-      const baseW = Math.max(...rocks.map(r => r.bounds.max.x)) - Math.min(...rocks.map(r => r.bounds.min.x));
-      const f = Math.min((FLOOR - H * ROCK_TOWER_TOP) / (FLOOR - topY), (W - LEFT) * .96 / baseW);
-      if (Math.abs(f - 1) > .03) return build(f);
-    }
-    for (let i = 0; i < 60; i++) Engine.update(engine, 1000 / 60);
-    // the pile is at rest: it sleeps until someone grabs a rock
-    engine.enableSleeping = true; rocks.forEach(r => Sleeping.set(r, true));
-    window.__rocks = rocks; window.__eng = engine; window.__rockMs = performance.now() - t0;
-    rocks.forEach(r => r.home = {x: r.position.x, y: r.position.y, a: r.angle});   // where each rock goes back to
-    draw(); labels();
-  }
-  // numbered labels down the left, as on the original home page: (no.) name, subtitle — each at the height of its
-  // rock, top to bottom, never closer than one label's height; the text is the original label's (hidden stage)
-  const labs = document.getElementById('rock-labs'), labEls = {};
-  function labels(){
-    const mob = W < 701, L = mob ? ROCK_LAB_MOB : ROCK_LAB_DESK;
-    const towerL = Math.min(...rocks.map(r => r.bounds.min.x));
-    const x = mob ? L.x : Math.max(24, Math.min(W * L.x, towerL - L.w - 40));
-    let next = 0; const last = [];
-    rocks.filter(r => r.project).sort((a, b) => a.bounds.min.y - b.bounds.min.y).forEach(r => {
-      const id = r.project[0];
-      let t = labEls[id];
-      if (!t){
-        const src = document.querySelector(`.stage .txt[data-id="${id}"]`); if (!src) return;
-        t = labEls[id] = document.createElement('div'); t.className = 'txt'; t.dataset.id = id; t.innerHTML = src.innerHTML;
-        const rr = t.querySelector('.r'); if (rr) rr.hidden = true;
-        t.onclick = () => { location.hash = 'note-' + id; };
-        t.onmouseenter = () => t.classList.add('hl'); t.onmouseleave = () => t.classList.remove('hl');
-        labs.appendChild(t);
-      }
-      const y = Math.max(r.bounds.min.y, next);
-      t.style.setProperty('--tw', L.w + 'px'); t.style.left = x + 'px'; t.style.top = y + 'px';
-      next = y + L.gap; last.push(t);
-    });
-    // the list runs off the bottom: lift it all so the last label still fits on screen
-    const over = next - (H - 16);
-    if (over > 0) last.forEach(t => t.style.top = (parseFloat(t.style.top) - over) + 'px');
-  }
-  const hl = id => Object.entries(labEls).forEach(([k, t]) => t.classList.toggle('hl', k === id));
-  // a rock's picture on screen, column by column (2px columns): its highest and lowest opaque point
-  function sil(b){
-    const r = b.rock, m = meta[r.img], sx = r.s * r.ax * r.flip, sy = r.s * r.ay, c = Math.cos(b.angle), s = Math.sin(b.angle), out = {}, p = m.opaque;
-    for (let i = 0; i < p.length; i += 2){
-      const lx = (p[i] - m.w / 2) * sx + r.cx, ly = (p[i + 1] - m.h / 2) * sy + r.cy;
-      const X = Math.round(b.position.x + lx * c - ly * s), Y = b.position.y + lx * s + ly * c, o = out[X];
-      if (!o) out[X] = {top: Y, bot: Y}; else { if (Y < o.top) o.top = Y; if (Y > o.bot) o.bot = Y; }
-    }
-    return out;
-  }
-  // ROCK_BACK_WAIT after the rocks come to rest, they glide back into the tower (bottom rocks first, eased)
-  let backT = 0, backRaf = 0;
-  function goBack(){
-    if (drag || !rocks.some(r => r.home && (Math.hypot(r.position.x - r.home.x, r.position.y - r.home.y) > 1 || Math.abs(r.angle - r.home.a) > .01))) return;
-    const from = rocks.map(r => ({x: r.position.x, y: r.position.y, a: r.angle}));
-    rocks.forEach(r => { if (!r.isStatic){ Body.setVelocity(r, {x: 0, y: 0}); Body.setAngularVelocity(r, 0); Body.setStatic(r, true); } });
-    const t0 = performance.now(), n = rocks.length, ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-    const step = now => {
-      let done = true;
-      rocks.forEach((r, i) => {
-        const t = Math.min(1, Math.max(0, (now - t0 - i * ROCK_BACK_STAGGER) / ROCK_BACK_MS)), e = ease(t), f = from[i], h = r.home;
-        // the shorter way round for the angle
-        const da = Math.atan2(Math.sin(h.a - f.a), Math.cos(h.a - f.a));
-        Body.setPosition(r, {x: f.x + (h.x - f.x) * e, y: f.y + (h.y - f.y) * e}); Body.setAngle(r, f.a + da * e);
-        if (t < 1) done = false;
-      });
-      draw();
-      backRaf = done ? 0 : requestAnimationFrame(step);
-      if (done) rocks.forEach(r => { Body.setPosition(r, {x: r.home.x, y: r.home.y}); Body.setAngle(r, r.home.a); });
-    };
-    backRaf = requestAnimationFrame(step);
-  }
-  // back on the home page (the name, Esc, …): the tower is standing again at once, no waiting
-  function resetTower(){
-    clearTimeout(backT); if (backRaf){ cancelAnimationFrame(backRaf); backRaf = 0; }
-    if (raf){ cancelAnimationFrame(raf); raf = 0; }
-    if (drag && drag.c) Composite.remove(engine.world, drag.c); drag = null;
-    rocks.forEach(r => { if (!r.home) return; Body.setStatic(r, true); Body.setPosition(r, {x: r.home.x, y: r.home.y}); Body.setAngle(r, r.home.a); });
-    draw();
-  }
-  addEventListener('hashchange', () => { if (!location.hash || location.hash === '#') resetTower(); });
-  // after a fall, when everything is still: the physics outlines (convex hulls) leave the fallen rocks resting on
-  // hull edges, so their pictures seem to float - lower each one (lowest first) until its picture meets what is
-  // under it (another rock or the ground) at a point
-  function snapLoose(){
-    const loose = rocks.filter(r => !r.isStatic).sort((a, b) => b.bounds.max.y - a.bounds.max.y);
-    loose.forEach(b => {
-      const me = sil(b), below = {};
-      rocks.forEach(o => {
-        if (o === b) return;
-        for (const [x, v] of Object.entries(sil(o))) if (me[x] && v.top >= me[x].top) below[x] = Math.min(below[x] ?? Infinity, v.top);
-      });
-      let gap = Infinity;
-      for (const [x, v] of Object.entries(me)) gap = Math.min(gap, (below[x] ?? FLOOR) - v.bot);
-      gap += ROCK_SINK;
-      if (isFinite(gap) && gap > 0 && gap < ROCK_SNAP_MAX) Body.setPosition(b, {x: b.position.x, y: b.position.y + gap});
-    });
-  }
-  // one rock, in place; with sh set it is drawn as its shadow only (the picture itself far off-canvas)
-  function rockAt(c, b, sh){
-    const r = b.rock, im = imgs[r.img], w = meta[r.img].w * r.s * r.ax, h = meta[r.img].h * r.s * r.ay, FAR = 20000;
-    c.save();
-    if (sh){ c.shadowColor = ROCK_SHADOW; c.shadowBlur = ROCK_SHADOW_BLUR * dpr; c.shadowOffsetX = (ROCK_SHADOW_X + FAR) * dpr; c.shadowOffsetY = ROCK_SHADOW_Y * dpr; c.translate(-FAR, 0); }
-    c.translate(b.position.x, b.position.y); c.rotate(b.angle);
-    c.translate(r.cx, r.cy); c.scale(r.flip, 1);
-    c.drawImage(im, -w / 2, -h / 2, w, h);
-    c.restore();
-  }
-  // shadows only between the stones: each rock gets the shadows of the rocks above it (light from the upper left,
-  // so they fall down-right), clipped to its own picture - nothing falls on the white background
-  const off = document.createElement('canvas'), o = off.getContext('2d');
-  function draw(){
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    if (off.width !== cv.width || off.height !== cv.height){ off.width = cv.width; off.height = cv.height; }
-    rocks.forEach((b, i) => {
-      // casters: every rock that is higher right now (worked out each frame, so shadows follow rocks as they move)
-      const above = rocks.filter(a => a !== b && a.position.y < b.position.y && a.bounds.max.y > b.bounds.min.y - 40 && a.bounds.min.y < b.bounds.max.y
-        && a.bounds.max.x > b.bounds.min.x - 40 && a.bounds.min.x < b.bounds.max.x + 40);
-      if (!above.length){ rockAt(g, b); return; }
-      // work only in this rock's box (the picture reaches a bit past the physics outline)
-      const mx = (b.bounds.max.x - b.bounds.min.x) * .12 + 6, my = (b.bounds.max.y - b.bounds.min.y) * .12 + 6;
-      const X = Math.max(0, Math.floor((b.bounds.min.x - mx) * dpr)), Y = Math.max(0, Math.floor((b.bounds.min.y - my) * dpr));
-      const BW = Math.min(off.width, Math.ceil((b.bounds.max.x + mx) * dpr)) - X, BH = Math.min(off.height, Math.ceil((b.bounds.max.y + my) * dpr)) - Y;
-      if (BW <= 0 || BH <= 0) return;
-      o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(X, Y, BW, BH);
-      o.setTransform(dpr, 0, 0, dpr, 0, 0);
-      rockAt(o, b);
-      o.globalCompositeOperation = 'source-atop';
-      above.forEach(a => rockAt(o, a, true));
-      o.globalCompositeOperation = 'source-over';
-      g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(off, X, Y, BW, BH, X, Y, BW, BH); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    });
-  }
-  function loop(){
-    Engine.update(engine, 1000 / 60);
-    // rocks that were placed slightly into each other must not shoot apart when they come loose: cap their speed
-    for (const b of rocks){
-      if (drag && b === drag.b){   // a heavy rock: it lags behind the hand and never whips around
-        if (b.speed > ROCK_HAND_VMAX) Body.setVelocity(b, Vector.mult(b.velocity, ROCK_HAND_VMAX / b.speed));
-        Body.setAngularVelocity(b, b.angularVelocity * .8);
-        continue;
-      }
-      if (b.speed > ROCK_VMAX) Body.setVelocity(b, Vector.mult(b.velocity, ROCK_VMAX / b.speed));
-      if (Math.abs(b.angularVelocity) > .12) Body.setAngularVelocity(b, Math.sign(b.angularVelocity) * .12);
-    }
-    draw();
-    const awake = drag || rocks.some(b => !b.isStatic && !b.isSleeping);
-    raf = awake ? requestAnimationFrame(loop) : 0;
-    if (!awake){ snapLoose(); draw(); clearTimeout(backT); backT = setTimeout(goBack, ROCK_BACK_WAIT); }
-  }
-  const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
-  const at = e => ({x: e.clientX, y: e.clientY});
-  const hit = p => { const hs = Query.point(rocks, p); return hs.length ? hs.sort((a, b) => rocks.indexOf(b) - rocks.indexOf(a))[0] : null; };
-  cv.addEventListener('pointerdown', e => {
-    const p = at(e), b = hit(p); if (!b) return;
-    clearTimeout(backT); if (backRaf){ cancelAnimationFrame(backRaf); backRaf = 0; }   // grabbed again: stop going back
-    cv.setPointerCapture(e.pointerId);
-    // nothing moves yet: a press that is let go without dragging is a click (it opens the project)
-    drag = {b, p0: p, moved: false, c: null};
-  });
-  const grab = p => {   // the press became a drag: now the rock is taken in hand
-    const b = drag.b; drag.moved = true;
-    // tower: the grabbed rock and every rock above it come loose (and fall); the rocks below stay as they are
-    rocks.forEach(r => { if (r.isStatic && r.position.y <= b.position.y + 2){ Body.setStatic(r, false); Body.setInertia(r, r.keepI); } });
-    rocks.forEach(r => Sleeping.set(r, false));
-    drag.c = Matter.Constraint.create({pointA: p, bodyB: b, pointB: Vector.rotate(Vector.sub(drag.p0, b.position), -b.angle),
-      stiffness: ROCK_HAND_STIFF, damping: .3, length: 0});
-    Composite.add(engine.world, drag.c); kick();
-  };
-  cv.addEventListener('pointermove', e => {
-    const p = at(e);
-    if (drag){
-      if (!drag.moved && Vector.magnitude(Vector.sub(p, drag.p0)) > ROCK_CLICK_PX) grab(p);
-      if (drag.c) drag.c.pointA = p;
-      tip.classList.remove('on'); return;
-    }
-    const b = hit(p);
-    cv.style.cursor = b ? 'var(--cur-grab, grab)' : '';
-    hl(b && b.project ? b.project[0] : null);   // hovering a rock lights up its label on the left
-  });
-  const up = () => {
-    if (!drag) return;
-    if (drag.c) Composite.remove(engine.world, drag.c);
-    if (!drag.moved && drag.b.project) location.hash = 'note-' + drag.b.project[0];   // a click: open the project page
-    // pulled out of the tower (as on the original page): let the rocks fall for a moment, then open its project page
-    else if (drag.moved && drag.b.project){ const id = drag.b.project[0]; setTimeout(() => { location.hash = 'note-' + id; }, ROCK_OPEN_MS); }
-    drag = null; kick();
-  };
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { cancelAnimationFrame(raf); raf = 0; build(); }, 200); });
-  fetch('img/rocks.json').then(r => r.json()).then(m => {
-    meta = m;
-    return Promise.all(m.map(x => new Promise(ok => { const im = new Image(); im.onload = im.onerror = () => ok(im); im.src = x.src; })));
-  }).then(a => {
-    imgs = a;
-    // each picture's outline, to find where the stones really touch
-    a.forEach((im, i) => {
-      const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
-      const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, pts = [];
-      // only the outline pixels (opaque, with a see-through neighbour), every one: the contact is found to the pixel
-      const A = (u, y) => u >= 0 && y >= 0 && u < c.width && y < c.height && d[(y * c.width + u) * 4 + 3] > 128;
-      for (let y = 0; y < c.height; y++) for (let u = 0; u < c.width; u++)
-        if (A(u, y) && !(A(u - 1, y) && A(u + 1, y) && A(u, y - 1) && A(u, y + 1))) pts.push(u, y);
-      meta[i].opaque = pts;
-    });
-    build();
-  }).catch(err => console.warn('rocks skipped:', err));
 })();
 </script>
 
