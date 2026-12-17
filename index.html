@@ -657,6 +657,13 @@ const PEB_SUB = 8;       // mesh samples per NURBS span
 const PEB_GRAIN = .45;   // strength of the fine stone grain in the lighting
 const PEB_ROUGH = 1;     // fine bumpy rock skin in the lighting (0 = smooth like clay)
 const PEB_PORE = .7;     // small pits scattered over the stone
+const PEB_SAT = .5;      // colour saturation of the stones (1 = as rendered, 0 = grey)
+// risograph print look: the tone is printed in a few flat ink steps, with grainy dither and specks of paper showing through
+const PEB_RISO = 1;          // strength of the print look (0 = off)
+const PEB_RISO_STEPS = 4;    // ink tone steps
+const PEB_RISO_GRAIN = .6;   // how rough the dither between steps is
+const PEB_RISO_DOT = 3.5;    // grain size, in render pixels (PEB_RES of them per screen pixel)
+const PEB_RISO_PAPER = .05;  // share of paper specks where the ink didn't take
 
 const PEBBLE = (() => {
   const NU = 24, NV = 14, P = 3;
@@ -823,7 +830,16 @@ const PEBBLE = (() => {
     float ao=mix(.62,1.,smoothstep(-1.,.35,vP.y/hf.y));    /* darker where it sits on the stone below */
     vec3 c=alb*(hemi*.55+d*vec3(1.,.97,.92)*1.05+f*.16)*ao;
     c+=vec3(1.)*(pow(max(dot(N,H),0.),24.)*gloss*(1.+m)+pow(max(dot(N,H),0.),4.)*.03)*ao;
-    gl_FragColor=vec4(pow(c,vec3(1./2.2)),1.);}`;
+    vec3 g=pow(clamp(c,0.,1.),vec3(1./2.2));
+    /* toned down, then printed like a risograph: flat ink steps, grainy dither, paper specks */
+    float l=lu(g);g=mix(vec3(l),g,${PEB_SAT.toFixed(3)});
+    vec2 gp2=floor(gl_FragCoord.xy/${PEB_RISO_DOT.toFixed(3)});
+    float h1=fract(sin(dot(gp2,vec2(12.9898,78.233)))*43758.5453),h2=fract(sin(dot(gp2,vec2(39.346,11.135)))*24634.6345);
+    float S=${PEB_RISO_STEPS.toFixed(1)},q=clamp(floor(l*S+.5+(h1-.5)*${(PEB_RISO_GRAIN * 2).toFixed(3)})/S,0.,1.);
+    vec3 pr2=g*(q+.04)/max(l,.04);
+    pr2=mix(pr2,vec3(.97,.96,.93),step(1.-${PEB_RISO_PAPER.toFixed(3)},h2)*.8);
+    g=mix(g,clamp(pr2,0.,1.),${PEB_RISO.toFixed(3)});
+    gl_FragColor=vec4(g,1.);}`;
 
   // ---- light between stones: the stone above blocks the sun (a shadow map seen from the light) and the sky
   // (a height map of its underside, seen from below); what it hides is partly replaced by its own dim colour ----
