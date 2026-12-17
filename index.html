@@ -661,8 +661,10 @@ const PEB_SAT = .5;      // colour saturation of the stones (1 = as rendered, 0 
 // a very fine halftone over each stone: round dots on a 45° screen, bigger where the stone is darker
 const PEB_HT = 1;          // strength of the halftone (0 = off)
 const PEB_HT_CELL = 4;     // dot spacing, in render pixels (PEB_RES of them per screen pixel → about 1.4 screen px)
-const PEB_HT_PAPER = .55;  // how light the gaps between the dots are (toward white)
-const PEB_HT_INK = .5;     // how dark the dots are (× the stone colour)
+const PEB_HT_PAPER = .45;  // how light the gaps between the dots are (toward white)
+const PEB_HT_INK = .8;     // how dark the dots are (× the stone colour)
+const PEB_HT_DOT = .55;    // biggest dot radius (× dot spacing); smaller = more paper showing = lighter
+const PEB_LIFT = 1.12;     // overall brightness of the stones after the halftone
 
 const PEBBLE = (() => {
   const NU = 24, NV = 14, P = 3;
@@ -833,10 +835,10 @@ const PEBBLE = (() => {
     /* toned down, then printed as a very fine halftone: round dots on a 45° screen, sized by how dark the stone is */
     float l=lu(g);g=mix(vec3(l),g,${PEB_SAT.toFixed(3)});
     vec2 hp=mat2(.7071,-.7071,.7071,.7071)*gl_FragCoord.xy/${PEB_HT_CELL.toFixed(3)};
-    float hd=length(fract(hp)-.5),hr=sqrt(clamp(1.-l,0.,1.))*.72;
+    float hd=length(fract(hp)-.5),hr=sqrt(clamp(1.-l,0.,1.))*${PEB_HT_DOT.toFixed(3)};
     float dm=1.-smoothstep(hr-.12,hr+.12,hd);
     vec3 ht=mix(mix(g,vec3(.97,.96,.94),${PEB_HT_PAPER.toFixed(3)}),g*${PEB_HT_INK.toFixed(3)},dm);
-    g=mix(g,ht,${PEB_HT.toFixed(3)});
+    g=clamp(mix(g,ht,${PEB_HT.toFixed(3)})*${PEB_LIFT.toFixed(3)},0.,1.);
     gl_FragColor=vec4(g,1.);}`;
 
   // ---- light between stones: the stone above blocks the sun (a shadow map seen from the light) and the sky
