@@ -2260,6 +2260,7 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
     [6, 537, 165, 85],    // little stone standing on top
   ];
   const ROCK_TOWER_TOP = .07;    // the top of the tower sits this far down the screen
+  const ROCK_MOB_FLOOR = .8;     // phones: the ground (foot of the tower) sits this far down the screen, not at the very bottom
   const ROCK_TOWER_JIT = 28;     // sideways offset of each rock (px at 1920)
   const ROCK_SIZE = 1;            // overall rock size (× the sizes above)
   const ROCK_TALL_SIZE = 1.45;    // phones: rocks bigger, so the pile climbs about half the screen like on desktop
@@ -2284,16 +2285,16 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
   const ROCK_PROJECTS = [['bp','Balanced Pour'],['auto','Automatic'],['dz','Dolmaengi'],['ak','AKGI'],['24','Semicircles'],['poi','POI'],['bug','Bug Ear Cuff']];
   const {Engine, Bodies, Body, Composite, Query, Vector, Sleeping} = Matter;
   const cv = document.getElementById('rocks'), g = cv.getContext('2d'), tip = document.getElementById('rock-tip');
-  let meta = [], imgs = [], engine, rocks = [], W = 0, H = 0, dpr = 1, raf = 0, drag = null, seed = 11;
+  let meta = [], imgs = [], engine, rocks = [], W = 0, H = 0, FLOOR = 0, dpr = 1, raf = 0, drag = null, seed = 11;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, R = (a, b) => a + rnd() * (b - a);
 
   function build(fit = 1){
     W = innerWidth; H = innerHeight; dpr = Math.min(2, devicePixelRatio || 1);
     cv.width = W * dpr; cv.height = H * dpr;
-    const U = Math.max(W, H) / 1920 * ROCK_SIZE, wall = 400;
+    const U = Math.max(W, H) / 1920 * ROCK_SIZE, wall = 400; FLOOR = W < 701 ? H * ROCK_MOB_FLOOR : H;
     engine = Engine.create({enableSleeping: false}); engine.gravity.y = 2.6;   // heavy stones drop hard
     Composite.add(engine.world, [
-      Bodies.rectangle(W / 2, H + wall / 2, W * 3, wall, {isStatic: true, friction: 1}),
+      Bodies.rectangle(W / 2, FLOOR + wall / 2, W * 3, wall, {isStatic: true, friction: 1}),
       Bodies.rectangle(-wall / 2 - 40 * U, H / 2, wall, H * 4, {isStatic: true}),
       Bodies.rectangle(W + wall / 2 + 40 * U, H / 2, wall, H * 4, {isStatic: true}),
     ]);
@@ -2325,7 +2326,7 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
       // never mirrored: every photo is lit from the same side, so all the shading and shadows agree
       // the photos that were lit from the right are mirrored, so every rock is lit from the left (dark side on the right)
       const flip = ROCK_TOWER ? (ROCK_LIT_RIGHT.includes(k) ? -1 : 1) : rnd() < .5 ? -1 : 1; verts.forEach(v => v.x *= flip); if (flip < 0) verts.reverse();
-      const x = ROCK_TOWER ? cxT +(x0 - 960) * sz * ROCK_SIZE : x0 * sx, top = Math.min(H, ...rocks.filter(o => o.bounds.max.x > x - L / 2 && o.bounds.min.x < x + L / 2).map(o => o.bounds.min.y));
+      const x = ROCK_TOWER ? cxT +(x0 - 960) * sz * ROCK_SIZE : x0 * sx, top = Math.min(FLOOR, ...rocks.filter(o => o.bounds.max.x > x - L / 2 && o.bounds.min.x < x + L / 2).map(o => o.bounds.min.y));
       const b = Bodies.fromVertices(x, top - L * .45, [verts], {friction: .9, frictionStatic: 1.4, restitution: 0, density: .02, frictionAir: .01, slop: .02});
       const c = Matter.Vertices.centre(verts);
       b.rock = {img: k - 1, s, ax, ay, flip, cx: -c.x, cy: -c.y};
@@ -2346,7 +2347,7 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
         const me = sil(b), below = {};
         rocks.forEach(o => { if (o !== b) for (const [x, v] of Object.entries(sil(o))) below[x] = Math.min(below[x] ?? Infinity, v.top); });
         let gap = Infinity;
-        for (const [x, v] of Object.entries(me)) gap = Math.min(gap, (below[x] ?? H) - v.bot);
+        for (const [x, v] of Object.entries(me)) gap = Math.min(gap, (below[x] ?? FLOOR) - v.bot);
         gap += ROCK_SINK;   // and a hair more, so the contact reads as touching, not as a gap
         if (isFinite(gap) && gap > 0) Body.setPosition(b, {x: b.position.x, y: b.position.y + gap});
       }
@@ -2357,7 +2358,7 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
     // (but never so big that the bottom course is wider than the screen)
     if (ROCK_TOWER && fit === 1){
       const baseW = Math.max(...rocks.map(r => r.bounds.max.x)) - Math.min(...rocks.map(r => r.bounds.min.x));
-      const f = Math.min((H * (1 - ROCK_TOWER_TOP)) / (H - topY), (W - LEFT) * .96 / baseW);
+      const f = Math.min((FLOOR - H * ROCK_TOWER_TOP) / (FLOOR - topY), (W - LEFT) * .96 / baseW);
       if (Math.abs(f - 1) > .03) return build(f);
     }
     for (let i = 0; i < 60; i++) Engine.update(engine, 1000 / 60);
@@ -2448,7 +2449,7 @@ if (!ROCKS) PEBBLE.build(STACK.map(([id, w, h]) => ({id, w, h, base: A(`img/col-
         for (const [x, v] of Object.entries(sil(o))) if (me[x] && v.top >= me[x].top) below[x] = Math.min(below[x] ?? Infinity, v.top);
       });
       let gap = Infinity;
-      for (const [x, v] of Object.entries(me)) gap = Math.min(gap, (below[x] ?? H) - v.bot);
+      for (const [x, v] of Object.entries(me)) gap = Math.min(gap, (below[x] ?? FLOOR) - v.bot);
       gap += ROCK_SINK;
       if (isFinite(gap) && gap > 0 && gap < ROCK_SNAP_MAX) Body.setPosition(b, {x: b.position.x, y: b.position.y + gap});
     });
