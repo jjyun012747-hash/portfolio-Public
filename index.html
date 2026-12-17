@@ -1622,6 +1622,20 @@ function rebuild(){
     busy = false;
   }, 1500);
 }
+// back on the home page (name / back / Esc) after a project was opened: the column is standing again at once,
+// without waiting for the fallen stones to settle
+function restackNow(){
+  if (!world && !busy) return;
+  world = null; drag = null;
+  STACK.forEach(([J]) => {
+    const el = els[J]; el.getAnimations().forEach(a => a.cancel());
+    el.classList.remove('sim', 'drag', 'out'); el.style.transition = 'none';
+    place(J, POS[J].x, POS[J].y); el.style.transform = ''; void el.offsetWidth; el.style.transition = '';
+  });
+  shadowsFrom(STACK.length, true);
+  busy = false;
+}
+addEventListener('hashchange', () => { if (!location.hash || location.hash === '#') restackNow(); });
 // letting go: the held stone becomes a falling stone too, keeping the speed of the hand (a flick throws it)
 function drop(id){
   const b = world && world.bodies.find(q => q.id === id); if (!b || b.kind !== 'kin') return;
