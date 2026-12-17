@@ -61,7 +61,7 @@
     font: 400 40px "Instrument Serif", "Times New Roman", serif; color: #f2f2f0; }
   #centre input { pointer-events: auto; font: inherit; color: inherit; background: transparent; border: 0; outline: none; padding: 0; margin: 0; text-align: center; caret-color: #f2f2f0; }
   #centre input::placeholder { color: #8a8a8a; }
-  #centre.kb { z-index: 5; background: #000; padding: 0 .3em; }
+  #centre.kb { position: fixed; z-index: 50; width: 100vw; justify-content: center; background: #000; padding: .1em 0 .2em; line-height: 1.05; align-items: center; }
   /* phones: nothing scrolls or bounces; the dial is turned by dragging, not by scrolling the page */
   @media (hover: none) and (pointer: coarse) {
     html, body { overflow: hidden; overscroll-behavior: none; }
@@ -1414,11 +1414,16 @@ function drawPage() {
 }
 function centreNote(c, x, y, hole = 1e9) {   // keyword input dead centre of the ring, sized to the hole and to what is typed
   const inp = $('kw'), word = inp.value || inp.placeholder;
-  c.font = `400 100px ${SERIF}`; const fs = clamp(Math.min(page.H * KW_SIZE, 100 * hole * 1.5 / c.measureText(word).width), 14, KW_MAX);
+  c.font = `400 100px ${SERIF}`; let fs = clamp(Math.min(page.H * KW_SIZE, 100 * hole * 1.5 / c.measureText(word).width), 14, KW_MAX);
+  // phones: while typing, the keyword is pinned (fixed) to the middle of whatever the keyboard leaves visible,
+  // on a black band across the screen, and shrinks to fit that strip
+  const vv = window.visualViewport, kb = PHONE && document.activeElement === inp;
+  if (kb) {
+    const vh = vv ? vv.height : innerHeight, vw = vv ? vv.width : innerWidth;
+    x = (vv ? vv.offsetLeft : 0) + vw / 2; y = (vv ? vv.offsetTop : 0) + vh / 2;
+    fs = clamp(Math.min(fs * 1.2, vh * .55, 100 * vw * .8 / c.measureText(word).width), 16, KW_MAX);
+  }
   c.font = `400 ${fs}px ${SERIF}`;
-  // phones: while the keyboard is up, the keyword moves to the middle of what is still visible above it
-  const vv = window.visualViewport, kb = PHONE && vv && document.activeElement === inp && vv.height < page.H - 60;
-  if (kb) y = vv.pageTop + vv.height / 2;
   const box = $('centre'); box.style.display = 'flex'; box.style.fontSize = fs + 'px'; box.style.left = x + 'px'; box.style.top = y + 'px';
   box.classList.toggle('kb', !!kb);
   inp.style.width = Math.ceil(c.measureText(word).width + fs * .15) + 'px';
