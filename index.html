@@ -1222,6 +1222,7 @@ const FILL_W = [62, 80];        // width range (layout px, before the stack is s
 const FILL_ASPECT = [.66, .86];  // height / width range
 const FILL_JIT = 34;            // how far left/right of the centre line it may sit (px, total range)
 const FILL_ROT = 14;            // how far it may lean (deg, total range)
+const FILL_TEX = ['dz', 'bug', 'poi'];   // surfaces a filler may borrow: only the light ones, so it is always a pale grey speckled stone
 const FILL = {};
 const STACK = (() => {
   const up = [...PROJECT_STACK].reverse(), out = [], R = (a, b) => a + Math.random() * (b - a);
@@ -1232,7 +1233,7 @@ const STACK = (() => {
     const id = 'fill' + Object.keys(FILL).length, w = Math.round(R(...FILL_W)), h = Math.round(w * R(...FILL_ASPECT));
     PEB_CFG[id] = {net: Math.floor(Math.random() * PEB_NETS.length), yaw: R(0, 360), roll: R(-25, 25), tilt: R(4, 20),
       seed: 1 + Math.floor(Math.random() * 997), rock: Math.floor(Math.random() * 4), amt: R(.35, .9)};
-    FILL[id] = {tex: PROJECT_STACK[Math.floor(Math.random() * PROJECT_STACK.length)][0], jit: (Math.random() - .5) * FILL_JIT, rot: (Math.random() - .5) * FILL_ROT};
+    FILL[id] = {tex: FILL_TEX[Math.floor(Math.random() * FILL_TEX.length)], jit: (Math.random() - .5) * FILL_JIT, rot: (Math.random() - .5) * FILL_ROT};
     out.push([id, w, h]);
     n = 0; next = Math.round(R(FILL_EVERY[0] - .49, FILL_EVERY[1] + .49));
   });
