@@ -657,14 +657,14 @@ const PEB_SUB = 8;       // mesh samples per NURBS span
 const PEB_GRAIN = .45;   // strength of the fine stone grain in the lighting
 const PEB_ROUGH = 1;     // fine bumpy rock skin in the lighting (0 = smooth like clay)
 const PEB_PORE = .7;     // small pits scattered over the stone
-const PEB_SAT = .8;     // colour saturation of the stones (1 = as rendered, 0 = grey)
+const PEB_SAT = .65;    // colour saturation of the stones (1 = as rendered, 0 = grey)
 // a very fine halftone over each stone: round dots on a 45° screen, bigger where the stone is darker
 const PEB_HT = 1;          // strength of the halftone (0 = off)
 const PEB_HT_CELL = 4;     // dot spacing, in render pixels (PEB_RES of them per screen pixel → about 1.4 screen px)
 const PEB_HT_PAPER = .45;  // how light the gaps between the dots are (toward white)
 const PEB_HT_INK = .8;     // how dark the dots are (× the stone colour)
 const PEB_HT_DOT = .55;    // biggest dot radius (× dot spacing); smaller = more paper showing = lighter
-const PEB_LIFT = 1.12;     // overall brightness of the stones after the halftone
+const PEB_LIFT = 1;     // overall brightness of the stones after the halftone
 
 const PEBBLE = (() => {
   const NU = 24, NV = 14, P = 3;
